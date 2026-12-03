@@ -3,26 +3,30 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Palisadnichek Market</title>
+  <title>Palisadnik Market</title>
   <script src="https://telegram.org"></script>
+  <script src="https://unpkg.com"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
     body {
       background-color: var(--tg-theme-bg-color, #0f0f14);
       color: var(--tg-theme-text-color, #ffffff);
       padding: 16px;
+      padding-bottom: 80px;
     }
     .header {
       display: flex; justify-content: space-between; align-items: center;
-      margin-bottom: 20px; padding-bottom: 12px;
+      margin-bottom: 16px; padding-bottom: 12px;
       border-bottom: 1px solid rgba(255,255,255,0.1);
     }
-    .logo { font-size: 18px; font-weight: 700; }
-    .wallet-btn {
-      background: #0098EA; color: #fff; border: none;
-      padding: 8px 14px; border-radius: 10px; font-weight: 600; font-size: 13px;
-      cursor: pointer;
+    .logo { font-size: 18px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+    .tab {
+      flex: 1; padding: 8px; text-align: center; border-radius: 10px;
+      background: var(--tg-theme-secondary-bg-color, #1c1c24);
+      font-size: 13px; font-weight: 600; cursor: pointer; border: none; color: #8e8e93;
     }
+    .tab.active { background: #0098EA; color: #fff; }
     .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
     .card {
       background: var(--tg-theme-secondary-bg-color, #1c1c24);
@@ -35,37 +39,45 @@
     }
     .title { font-size: 15px; font-weight: 600; margin-bottom: 4px; word-break: break-all; }
     .price { font-size: 13px; color: #8e8e93; margin-bottom: 12px; }
-    .buy-btn {
+    .btn {
       background: var(--tg-theme-button-color, #3390ec);
       color: var(--tg-theme-button-text-color, #fff);
-      border: none; padding: 8px; border-radius: 8px; font-weight: 600; width: 100%;
+      border: none; padding: 9px; border-radius: 8px; font-weight: 600; width: 100%; cursor: pointer;
     }
+    .form-box { display: none; flex-direction: column; gap: 12px; }
+    .form-box.active { display: flex; }
+    input, select {
+      background: var(--tg-theme-secondary-bg-color, #1c1c24);
+      border: 1px solid rgba(255,255,255,0.1); color: #fff;
+      padding: 12px; border-radius: 10px; font-size: 14px;
+    }
+    .fee-note { font-size: 12px; color: #8e8e93; text-align: center; }
   </style>
 </head>
 <body>
   <div class="header">
-    <div class="logo">💎 Market</div>
-    <button class="wallet-btn" onclick="connectWallet()">Connect TON</button>
+    <div class="logo">💎 Palisadnik</div>
+    <div id="ton-connect"></div>
   </div>
 
-  <div class="grid">
-    <div class="card">
-      <div>
-        <div class="badge">NFT Username</div>
-        <div class="title">@palisadnik</div>
-        <div class="price">Цена: 25 TON</div>
-      </div>
-      <button class="buy-btn" onclick="buyItem('@palisadnik', 25)">Купить</button>
-    </div>
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('market', this)">Маркет</button>
+    <button class="tab" onclick="switchTab('swap', this)">Обмены</button>
+    <button class="tab" onclick="switchTab('sell', this)">+ Продать</button>
+  </div>
 
-    <div class="card">
-      <div>
-        <div class="badge">NFT Gift</div>
-        <div class="title">Plush Pepe #412</div>
-        <div class="price">Цена: 140 TON</div>
-      </div>
-      <button class="buy-btn" onclick="buyItem('Plush Pepe #412', 140)">Купить</button>
-    </div>
+  <div id="market-section" class="grid"></div>
+
+  <div id="sell-section" class="form-box">
+    <select id="item-type">
+      <option value="NFT Username">NFT Username (@ник)</option>
+      <option value="NFT Gift">NFT Подарок (Gift)</option>
+      <option value="Number +888">Номер +888</option>
+    </select>
+    <input type="text" id="item-name" placeholder="Название (например, @king или Pepe #1)">
+    <input type="number" id="item-price" placeholder="Цена в TON (например, 50)">
+    <div class="fee-note">Комиссия площадки при продаже: 3%</div>
+    <button class="btn" onclick="addLot()">Выставить на витрину</button>
   </div>
 
   <script>
@@ -73,13 +85,95 @@
     tg.ready();
     tg.expand();
 
-    function connectWallet() {
-      tg.showAlert("Здесь откроется окно TON Connect для привязки Tonkeeper.");
+    // Инициализация настоящего TON Connect
+    const tonConnectUI = new TON_CONNECT_UI.TonConnectUI({
+      manifestUrl: 'https://vercel.app',
+      buttonRootId: 'ton-connect'
+    });
+
+    // Начальные лоты
+    let lots = [
+      { id: 1, type: 'NFT Username', name: '@palisadnik', price: 25, mode: 'market' },
+      { id: 2, type: 'NFT Gift', name: 'Plush Pepe #412', price: 140, mode: 'market' },
+      { id: 3, type: 'NFT Gift', name: 'Durov’s Cap → Обмен', price: 0, mode: 'swap' }
+    ];
+
+    let currentTab = 'market';
+
+    function renderLots() {
+      const container = document.getElementById('market-section');
+      container.innerHTML = '';
+      const filtered = lots.filter(l => l.mode === currentTab);
+      
+      filtered.forEach(item => {
+        const priceText = item.mode === 'swap' ? 'Обмен на другой NFT' : `Цена: ${item.price} TON`;
+        const btnText = item.mode === 'swap' ? 'Предложить обмен' : 'Купить';
+        container.innerHTML += `
+          <div class="card">
+            <div>
+              <div class="badge">${item.type}</div>
+              <div class="title">${item.name}</div>
+              <div class="price">${priceText}</div>
+            </div>
+            <button class="btn" onclick="handleAction('${item.name}', ${item.price})">${btnText}</button>
+          </div>
+        `;
+      });
     }
 
-    function buyItem(name, price) {
-      tg.showConfirm(`Купить ${name} за ${price} TON (комиссия 3%)?`);
+    function switchTab(tab, el) {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      el.classList.add('active');
+      
+      const marketSec = document.getElementById('market-section');
+      const sellSec = document.getElementById('sell-section');
+
+      if (tab === 'sell') {
+        marketSec.style.display = 'none';
+        sellSec.classList.add('active');
+      } else {
+        currentTab = tab;
+        sellSec.classList.remove('active');
+        marketSec.style.display = 'grid';
+        renderLots();
+      }
     }
+
+    function addLot() {
+      if (!tonConnectUI.connected) {
+        tg.showAlert('Сначала подключите TON-кошелёк в правом верхнем углу!');
+        return;
+      }
+      const type = document.getElementById('item-type').value;
+      const name = document.getElementById('item-name').value.trim();
+      const price = parseFloat(document.getElementById('item-price').value);
+
+      if (!name || !price || price <= 0) {
+        tg.showAlert('Заполните название и цену лота!');
+        return;
+      }
+
+      lots.unshift({ id: Date.now(), type, name, price, mode: 'market' });
+      document.getElementById('item-name').value = '';
+      document.getElementById('item-price').value = '';
+      tg.showAlert('Лот добавлен на витрину!');
+      switchTab('market', document.querySelector('.tab'));
+    }
+
+    async function handleAction(name, price) {
+      if (!tonConnectUI.connected) {
+        tg.showAlert('Подключите TON-кошелёк, чтобы совершать сделки!');
+        return;
+      }
+      if (price === 0) {
+        tg.showAlert(`Вы выбрали обмен для ${name}. В следующей версии здесь откроется выбор ваших NFT из кошелька.`);
+        return;
+      }
+      const fee = (price * 0.03).toFixed(2);
+      tg.showConfirm(`Покупка ${name}\nСумма: ${price} TON (из них комиссия площадки ${fee} TON).\nПродолжить?`);
+    }
+
+    renderLots();
   </script>
 </body>
 </html>
