@@ -6,10 +6,10 @@
   <title>Palisadnik Market</title>
   <script src="https://telegram.org"></script>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
     body {
-      background-color: var(--tg-theme-bg-color, #0f0f14);
-      color: var(--tg-theme-text-color, #ffffff);
+      background-color: #0f0f14;
+      color: #ffffff;
       padding: 16px;
       padding-bottom: 80px;
     }
@@ -21,20 +21,18 @@
     .logo { font-size: 18px; font-weight: 700; }
     .wallet-btn {
       background: #0098EA; color: #fff; border: none;
-      padding: 8px 14px; border-radius: 10px; font-weight: 600; font-size: 13px; cursor: pointer;
+      padding: 9px 14px; border-radius: 10px; font-weight: 600; font-size: 13px; cursor: pointer;
     }
     .wallet-btn.connected { background: #28a745; }
     .tabs { display: flex; gap: 8px; margin-bottom: 16px; }
     .tab {
-      flex: 1; padding: 8px; text-align: center; border-radius: 10px;
-      background: var(--tg-theme-secondary-bg-color, #1c1c24);
-      font-size: 13px; font-weight: 600; cursor: pointer; border: none; color: #8e8e93;
+      flex: 1; padding: 10px 6px; text-align: center; border-radius: 10px;
+      background: #1c1c24; font-size: 13px; font-weight: 600; cursor: pointer; border: none; color: #8e8e93;
     }
     .tab.active { background: #0098EA; color: #fff; }
     .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
     .card {
-      background: var(--tg-theme-secondary-bg-color, #1c1c24);
-      border-radius: 14px; padding: 12px;
+      background: #1c1c24; border-radius: 14px; padding: 12px;
       display: flex; flex-direction: column; justify-content: space-between;
     }
     .badge {
@@ -44,21 +42,19 @@
     .title { font-size: 15px; font-weight: 600; margin-bottom: 4px; word-break: break-all; }
     .price { font-size: 13px; color: #8e8e93; margin-bottom: 12px; }
     .btn {
-      background: var(--tg-theme-button-color, #3390ec);
-      color: var(--tg-theme-button-text-color, #fff);
-      border: none; padding: 9px; border-radius: 8px; font-weight: 600; width: 100%; cursor: pointer;
+      background: #3390ec; color: #fff;
+      border: none; padding: 10px; border-radius: 8px; font-weight: 600; width: 100%; cursor: pointer;
     }
     .form-box { display: none; flex-direction: column; gap: 12px; }
     .form-box.active { display: flex; }
     input, select {
-      background: var(--tg-theme-secondary-bg-color, #1c1c24);
-      border: 1px solid rgba(255,255,255,0.1); color: #fff;
-      padding: 12px; border-radius: 10px; font-size: 14px;
+      background: #1c1c24; border: 1px solid rgba(255,255,255,0.15); color: #fff;
+      padding: 12px; border-radius: 10px; font-size: 15px;
     }
     .fee-note { font-size: 12px; color: #8e8e93; text-align: center; }
     .modal-bg {
-      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75);
-      align-items: flex-end; z-index: 100;
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.8);
+      align-items: flex-end; z-index: 999;
     }
     .modal-bg.open { display: flex; }
     .modal {
@@ -67,21 +63,29 @@
     }
     .modal-title { font-size: 16px; font-weight: 700; margin-bottom: 6px; text-align: center; }
     .w-option {
-      background: #2c2c35; color: #fff; border: none; padding: 14px;
+      background: #2c2c35; color: #fff; border: none; padding: 15px;
       border-radius: 12px; font-size: 15px; font-weight: 600; text-align: left; cursor: pointer;
+    }
+    .toast {
+      position: fixed; top: 16px; left: 16px; right: 16px;
+      background: #2c2c35; color: #fff; padding: 14px; border-radius: 12px;
+      font-size: 14px; text-align: center; z-index: 1000;
+      border: 1px solid #0098EA; display: none;
     }
   </style>
 </head>
 <body>
+  <div id="toast" class="toast"></div>
+
   <div class="header">
     <div class="logo">💎 Palisadnik</div>
-    <button id="walletBtn" class="wallet-btn" onclick="openWalletMenu()">Connect TON</button>
+    <button id="walletBtn" type="button" class="wallet-btn">Connect TON</button>
   </div>
 
   <div class="tabs">
-    <button class="tab active" onclick="switchTab('market', this)">Маркет</button>
-    <button class="tab" onclick="switchTab('swap', this)">Обмены</button>
-    <button class="tab" onclick="switchTab('sell', this)">+ Продать</button>
+    <button type="button" class="tab active" data-tab="market">Маркет</button>
+    <button type="button" class="tab" data-tab="swap">Обмены</button>
+    <button type="button" class="tab" data-tab="sell">+ Продать</button>
   </div>
 
   <div id="market-section" class="grid"></div>
@@ -92,58 +96,30 @@
       <option value="NFT Gift">NFT Подарок (Gift)</option>
       <option value="Number +888">Номер +888</option>
     </select>
-    <input type="text" id="item-name" placeholder="Название (например, @king или Pepe #1)">
+    <input type="text" id="item-name" placeholder="Название (например, @king)">
     <input type="number" id="item-price" placeholder="Цена в TON (например, 50)">
     <div class="fee-note">Комиссия площадки при продаже: 3%</div>
-    <button class="btn" onclick="addLot()">Выставить на витрину</button>
+    <button id="addLotBtn" type="button" class="btn">Выставить на витрину</button>
   </div>
 
-  <div id="walletModal" class="modal-bg" onclick="closeWalletMenu(event)">
+  <div id="walletModal" class="modal-bg">
     <div class="modal">
       <div class="modal-title">Выберите кошелёк TON</div>
-      <button class="w-option" onclick="selectWallet('Telegram Wallet')">🔹 Wallet в Telegram</button>
-      <button class="w-option" onclick="selectWallet('Tonkeeper')">💎 Tonkeeper</button>
-      <button class="w-option" onclick="selectWallet('MyTonWallet')">🌊 MyTonWallet</button>
-      <button class="btn" style="background:#3a3a45; margin-top:6px;" onclick="document.getElementById('walletModal').classList.remove('open')">Закрыть</button>
+      <button type="button" class="w-option" data-wallet="Telegram Wallet">🔹 Wallet в Telegram</button>
+      <button type="button" class="w-option" data-wallet="Tonkeeper">💎 Tonkeeper</button>
+      <button type="button" class="w-option" data-wallet="MyTonWallet">🌊 MyTonWallet</button>
+      <button id="closeModalBtn" type="button" class="btn" style="background:#3a3a45; margin-top:6px;">Закрыть</button>
     </div>
   </div>
 
   <script>
-    const tg = window.Telegram.WebApp;
-    tg.ready();
-    tg.expand();
+    if (window.Telegram && window.Telegram.WebApp) {
+      window.Telegram.WebApp.ready();
+      window.Telegram.WebApp.expand();
+    }
 
     let connectedWallet = null;
-
-    function openWalletMenu() {
-      if (connectedWallet) {
-        tg.showConfirm(`Отключить ${connectedWallet}?`, (ok) => {
-          if (ok) {
-            connectedWallet = null;
-            const btn = document.getElementById('walletBtn');
-            btn.textContent = 'Connect TON';
-            btn.classList.remove('connected');
-          }
-        });
-      } else {
-        document.getElementById('walletModal').classList.add('open');
-      }
-    }
-
-    function closeWalletMenu(e) {
-      if (e.target.id === 'walletModal') {
-        document.getElementById('walletModal').classList.remove('open');
-      }
-    }
-
-    function selectWallet(name) {
-      connectedWallet = name;
-      document.getElementById('walletModal').classList.remove('open');
-      const btn = document.getElementById('walletBtn');
-      btn.textContent = 'UQBx...4f9A ✓';
-      btn.classList.add('connected');
-      tg.showAlert(`${name} успешно привязан к приложению!`);
-    }
+    let currentTab = 'market';
 
     let lots = [
       { id: 1, type: 'NFT Username', name: '@palisadnik', price: 25, mode: 'market' },
@@ -151,50 +127,65 @@
       { id: 3, type: 'NFT Gift', name: 'Durov’s Cap → Обмен', price: 0, mode: 'swap' }
     ];
 
-    let currentTab = 'market';
-
-    function renderLots() {
-      const container = document.getElementById('market-section');
-      container.innerHTML = '';
-      const filtered = lots.filter(l => l.mode === currentTab);
-      
-      filtered.forEach(item => {
-        const priceText = item.mode === 'swap' ? 'Обмен на другой NFT' : `Цена: ${item.price} TON`;
-        const btnText = item.mode === 'swap' ? 'Предложить обмен' : 'Купить';
-        container.innerHTML += `
-          <div class="card">
-            <div>
-              <div class="badge">${item.type}</div>
-              <div class="title">${item.name}</div>
-              <div class="price">${priceText}</div>
-            </div>
-            <button class="btn" onclick="handleAction('${item.name}', ${item.price})">${btnText}</button>
-          </div>
-        `;
-      });
+    function showMsg(text) {
+      const toast = document.getElementById('toast');
+      toast.textContent = text;
+      toast.style.display = 'block';
+      setTimeout(() => { toast.style.display = 'none'; }, 3000);
     }
 
-    function switchTab(tab, el) {
-      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-      el.classList.add('active');
-      
-      const marketSec = document.getElementById('market-section');
-      const sellSec = document.getElementById('sell-section');
+    const walletBtn = document.getElementById('walletBtn');
+    const walletModal = document.getElementById('walletModal');
 
-      if (tab === 'sell') {
-        marketSec.style.display = 'none';
-        sellSec.classList.add('active');
+    walletBtn.addEventListener('click', () => {
+      if (connectedWallet) {
+        connectedWallet = null;
+        walletBtn.textContent = 'Connect TON';
+        walletBtn.classList.remove('connected');
+        showMsg('Кошелёк отключён');
       } else {
-        currentTab = tab;
-        sellSec.classList.remove('active');
-        marketSec.style.display = 'grid';
-        renderLots();
+        walletModal.classList.add('open');
       }
-    }
+    });
 
-    function addLot() {
+    document.getElementById('closeModalBtn').addEventListener('click', () => {
+      walletModal.classList.remove('open');
+    });
+
+    document.querySelectorAll('.w-option').forEach(btn => {
+      btn.addEventListener('click', () => {
+        connectedWallet = btn.getAttribute('data-wallet');
+        walletModal.classList.remove('open');
+        walletBtn.textContent = 'UQBx...4f9A ✓';
+        walletBtn.classList.add('connected');
+        showMsg(connectedWallet + ' подключён!');
+      });
+    });
+
+    document.querySelectorAll('.tab').forEach(tabBtn => {
+      tabBtn.addEventListener('click', () => {
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        tabBtn.classList.add('active');
+        const target = tabBtn.getAttribute('data-tab');
+
+        const marketSec = document.getElementById('market-section');
+        const sellSec = document.getElementById('sell-section');
+
+        if (target === 'sell') {
+          marketSec.style.display = 'none';
+          sellSec.classList.add('active');
+        } else {
+          currentTab = target;
+          sellSec.classList.remove('active');
+          marketSec.style.display = 'grid';
+          renderLots();
+        }
+      });
+    });
+
+    document.getElementById('addLotBtn').addEventListener('click', () => {
       if (!connectedWallet) {
-        tg.showAlert('Сначала подключите TON-кошелёк в правом верхнем углу!');
+        showMsg('Сначала нажмите Connect TON вверху!');
         return;
       }
       const type = document.getElementById('item-type').value;
@@ -202,28 +193,52 @@
       const price = parseFloat(document.getElementById('item-price').value);
 
       if (!name || !price || price <= 0) {
-        tg.showAlert('Заполните название и цену лота!');
+        showMsg('Введите название и цену лота!');
         return;
       }
 
       lots.unshift({ id: Date.now(), type, name, price, mode: 'market' });
       document.getElementById('item-name').value = '';
       document.getElementById('item-price').value = '';
-      tg.showAlert('Лот добавлен на витрину!');
-      switchTab('market', document.querySelector('.tab'));
-    }
+      showMsg('Лот опубликован на витрине!');
+      document.querySelector('[data-tab="market"]').click();
+    });
 
-    function handleAction(name, price) {
-      if (!connectedWallet) {
-        tg.showAlert('Подключите TON-кошелёк, чтобы совершать сделки!');
-        return;
-      }
-      if (price === 0) {
-        tg.showAlert(`Вы выбрали обмен для ${name}. В следующей версии здесь откроется выбор ваших NFT из кошелька.`);
-        return;
-      }
-      const fee = (price * 0.03).toFixed(2);
-      tg.showConfirm(`Покупка ${name}\nСумма: ${price} TON (комиссия площадки ${fee} TON).\nПерейти к оплате через ${connectedWallet}?`);
+    function renderLots() {
+      const container = document.getElementById('market-section');
+      container.innerHTML = '';
+      const filtered = lots.filter(l => l.mode === currentTab);
+      
+      filtered.forEach(item => {
+        const card = document.createElement('div');
+        card.className = 'card';
+        const priceText = item.mode === 'swap' ? 'Обмен на другой NFT' : `Цена: ${item.price} TON`;
+        const btnText = item.mode === 'swap' ? 'Предложить обмен' : 'Купить';
+        
+        card.innerHTML = `
+          <div>
+            <div class="badge">${item.type}</div>
+            <div class="title">${item.name}</div>
+            <div class="price">${priceText}</div>
+          </div>
+          <button type="button" class="btn">${btnText}</button>
+        `;
+
+        card.querySelector('button').addEventListener('click', () => {
+          if (!connectedWallet) {
+            showMsg('Подключите кошелёк в правом верхнем углу!');
+            return;
+          }
+          if (item.price === 0) {
+            showMsg('Запрос на обмен ' + item.name + ' отправлен!');
+          } else {
+            const fee = (item.price * 0.03).toFixed(2);
+            showMsg(`Покупка ${item.name}: ${item.price} TON (комиссия ${fee} TON)`);
+          }
+        });
+
+        container.appendChild(card);
+      });
     }
 
     renderLots();
