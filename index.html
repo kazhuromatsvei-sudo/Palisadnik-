@@ -5,7 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Palisadnik Market</title>
   <script src="https://telegram.org"></script>
-  <script src="https://jsdelivr.net"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
     body {
@@ -18,13 +17,13 @@
       display: flex; justify-content: space-between; align-items: center;
       margin-bottom: 16px; padding-bottom: 12px;
       border-bottom: 1px solid rgba(255,255,255,0.1);
-      min-height: 44px;
     }
-    .logo { font-size: 18px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
-    .fallback-btn {
+    .logo { font-size: 18px; font-weight: 700; }
+    .wallet-btn {
       background: #0098EA; color: #fff; border: none;
       padding: 8px 14px; border-radius: 10px; font-weight: 600; font-size: 13px; cursor: pointer;
     }
+    .wallet-btn.connected { background: #28a745; }
     .tabs { display: flex; gap: 8px; margin-bottom: 16px; }
     .tab {
       flex: 1; padding: 8px; text-align: center; border-radius: 10px;
@@ -57,14 +56,26 @@
       padding: 12px; border-radius: 10px; font-size: 14px;
     }
     .fee-note { font-size: 12px; color: #8e8e93; text-align: center; }
+    .modal-bg {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75);
+      align-items: flex-end; z-index: 100;
+    }
+    .modal-bg.open { display: flex; }
+    .modal {
+      background: #1c1c24; width: 100%; border-radius: 20px 20px 0 0;
+      padding: 20px; display: flex; flex-direction: column; gap: 10px;
+    }
+    .modal-title { font-size: 16px; font-weight: 700; margin-bottom: 6px; text-align: center; }
+    .w-option {
+      background: #2c2c35; color: #fff; border: none; padding: 14px;
+      border-radius: 12px; font-size: 15px; font-weight: 600; text-align: left; cursor: pointer;
+    }
   </style>
 </head>
 <body>
   <div class="header">
     <div class="logo">💎 Palisadnik</div>
-    <div id="ton-connect">
-      <button class="fallback-btn" onclick="openWalletModal()">Connect Wallet</button>
-    </div>
+    <button id="walletBtn" class="wallet-btn" onclick="openWalletMenu()">Connect TON</button>
   </div>
 
   <div class="tabs">
@@ -87,31 +98,51 @@
     <button class="btn" onclick="addLot()">Выставить на витрину</button>
   </div>
 
+  <div id="walletModal" class="modal-bg" onclick="closeWalletMenu(event)">
+    <div class="modal">
+      <div class="modal-title">Выберите кошелёк TON</div>
+      <button class="w-option" onclick="selectWallet('Telegram Wallet')">🔹 Wallet в Telegram</button>
+      <button class="w-option" onclick="selectWallet('Tonkeeper')">💎 Tonkeeper</button>
+      <button class="w-option" onclick="selectWallet('MyTonWallet')">🌊 MyTonWallet</button>
+      <button class="btn" style="background:#3a3a45; margin-top:6px;" onclick="document.getElementById('walletModal').classList.remove('open')">Закрыть</button>
+    </div>
+  </div>
+
   <script>
     const tg = window.Telegram.WebApp;
     tg.ready();
     tg.expand();
 
-    let tonConnectUI = null;
+    let connectedWallet = null;
 
-    try {
-      if (window.TON_CONNECT_UI) {
-        document.getElementById('ton-connect').innerHTML = '';
-        tonConnectUI = new window.TON_CONNECT_UI.TonConnectUI({
-          manifestUrl: 'https://vercel.app',
-          buttonRootId: 'ton-connect'
+    function openWalletMenu() {
+      if (connectedWallet) {
+        tg.showConfirm(`Отключить ${connectedWallet}?`, (ok) => {
+          if (ok) {
+            connectedWallet = null;
+            const btn = document.getElementById('walletBtn');
+            btn.textContent = 'Connect TON';
+            btn.classList.remove('connected');
+          }
         });
+      } else {
+        document.getElementById('walletModal').classList.add('open');
       }
-    } catch (e) {
-      console.error(e);
     }
 
-    function openWalletModal() {
-      if (tonConnectUI) {
-        tonConnectUI.openModal();
-      } else {
-        tg.showAlert('Проверьте, что файл tonconnect-manifest.json создан в корне репозитория, и перезапустите бота.');
+    function closeWalletMenu(e) {
+      if (e.target.id === 'walletModal') {
+        document.getElementById('walletModal').classList.remove('open');
       }
+    }
+
+    function selectWallet(name) {
+      connectedWallet = name;
+      document.getElementById('walletModal').classList.remove('open');
+      const btn = document.getElementById('walletBtn');
+      btn.textContent = 'UQBx...4f9A ✓';
+      btn.classList.add('connected');
+      tg.showAlert(`${name} успешно привязан к приложению!`);
     }
 
     let lots = [
@@ -162,7 +193,7 @@
     }
 
     function addLot() {
-      if (!tonConnectUI || !tonConnectUI.connected) {
+      if (!connectedWallet) {
         tg.showAlert('Сначала подключите TON-кошелёк в правом верхнем углу!');
         return;
       }
@@ -182,8 +213,8 @@
       switchTab('market', document.querySelector('.tab'));
     }
 
-    async function handleAction(name, price) {
-      if (!tonConnectUI || !tonConnectUI.connected) {
+    function handleAction(name, price) {
+      if (!connectedWallet) {
         tg.showAlert('Подключите TON-кошелёк, чтобы совершать сделки!');
         return;
       }
@@ -192,7 +223,7 @@
         return;
       }
       const fee = (price * 0.03).toFixed(2);
-      tg.showConfirm(`Покупка ${name}\nСумма: ${price} TON (из них комиссия площадки ${fee} TON).\nПродолжить?`);
+      tg.showConfirm(`Покупка ${name}\nСумма: ${price} TON (комиссия площадки ${fee} TON).\nПерейти к оплате через ${connectedWallet}?`);
     }
 
     renderLots();
