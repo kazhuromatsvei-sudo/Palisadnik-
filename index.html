@@ -79,7 +79,7 @@
       <button id="closePayBtn" type="button" class="btn" style="background:#3a3a45">Отмена</button>
     </div>
   </div>
-  <script>
+   <script>
     const tg=window.Telegram&&window.Telegram.WebApp?window.Telegram.WebApp:null;
     if(tg){tg.ready();tg.expand()}
     const ADMIN_WALLET="UQBNyMPm7vkIo8DmURWX1j09xSdevmQp5q4MAxMEY8dg-y3S";
@@ -102,9 +102,10 @@
 
     async function loadLots(){
       try{
-        const r=await fetch(`${SB_URL}?select=*&order=id.desc`,{headers:{'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY}});
+        const r=await fetch(`${SB_URL}?select=*&order=id.desc`,{headers:{'apikey':SB_KEY}});
         if(r.ok){lots=await r.json();renderLots()}
-      }catch(e){showMsg('Ошибка загрузки базы')}
+        else{showMsg('Ошибка БД: '+r.status)}
+      }catch(e){showMsg('Ошибка: '+e.message)}
     }
 
     document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{
@@ -120,12 +121,14 @@
       if(!name||(mode==='market'&&price<=0)){showMsg('Введите название и цену!');return}
       const btn=document.getElementById('addLotBtn');btn.textContent='Публикация...';btn.disabled=true;
       try{
-        const r=await fetch(SB_URL,{method:'POST',headers:{'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY,'Content-Type':'application/json','Prefer':'return=representation'},body:JSON.stringify({type,name,price,mode})});
+        const r=await fetch(SB_URL,{method:'POST',headers:{'apikey':SB_KEY,'Content-Type':'application/json','Prefer':'return=representation'},body:JSON.stringify({type,name,price,mode})});
         if(r.ok){
           document.getElementById('item-name').value='';document.getElementById('item-price').value='';
           showMsg('Лот сохранён в облаке!');await loadLots();document.querySelector(`[data-tab="${mode}"]`).click();
-        }else{showMsg('Ошибка сохранения в базу')}
-      }catch(e){showMsg('Ошибка сети')}
+        }else{
+          const err=await r.text();showMsg('Ошибка БД: '+r.status+' '+err);
+        }
+      }catch(e){showMsg('Сбой: '+e.message)}
       btn.textContent='Выставить на витрину';btn.disabled=false;
     };
 
@@ -153,3 +156,4 @@
   </script>
 </body>
 </html>
+
