@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Palisadnik Market</title>
   <script src="https://telegram.org"></script>
-  <script src="https://unpkg.com"></script>
+  <script src="https://jsdelivr.net"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
     body {
@@ -18,8 +18,13 @@
       display: flex; justify-content: space-between; align-items: center;
       margin-bottom: 16px; padding-bottom: 12px;
       border-bottom: 1px solid rgba(255,255,255,0.1);
+      min-height: 44px;
     }
     .logo { font-size: 18px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+    .fallback-btn {
+      background: #0098EA; color: #fff; border: none;
+      padding: 8px 14px; border-radius: 10px; font-weight: 600; font-size: 13px; cursor: pointer;
+    }
     .tabs { display: flex; gap: 8px; margin-bottom: 16px; }
     .tab {
       flex: 1; padding: 8px; text-align: center; border-radius: 10px;
@@ -57,7 +62,9 @@
 <body>
   <div class="header">
     <div class="logo">💎 Palisadnik</div>
-    <div id="ton-connect"></div>
+    <div id="ton-connect">
+      <button class="fallback-btn" onclick="openWalletModal()">Connect Wallet</button>
+    </div>
   </div>
 
   <div class="tabs">
@@ -85,13 +92,28 @@
     tg.ready();
     tg.expand();
 
-    // Инициализация настоящего TON Connect
-    const tonConnectUI = new TON_CONNECT_UI.TonConnectUI({
-      manifestUrl: 'https://vercel.app',
-      buttonRootId: 'ton-connect'
-    });
+    let tonConnectUI = null;
 
-    // Начальные лоты
+    try {
+      if (window.TON_CONNECT_UI) {
+        document.getElementById('ton-connect').innerHTML = '';
+        tonConnectUI = new window.TON_CONNECT_UI.TonConnectUI({
+          manifestUrl: 'https://vercel.app',
+          buttonRootId: 'ton-connect'
+        });
+      }
+    } catch (e) {
+      console.error(e);
+    }
+
+    function openWalletModal() {
+      if (tonConnectUI) {
+        tonConnectUI.openModal();
+      } else {
+        tg.showAlert('Проверьте, что файл tonconnect-manifest.json создан в корне репозитория, и перезапустите бота.');
+      }
+    }
+
     let lots = [
       { id: 1, type: 'NFT Username', name: '@palisadnik', price: 25, mode: 'market' },
       { id: 2, type: 'NFT Gift', name: 'Plush Pepe #412', price: 140, mode: 'market' },
@@ -140,7 +162,7 @@
     }
 
     function addLot() {
-      if (!tonConnectUI.connected) {
+      if (!tonConnectUI || !tonConnectUI.connected) {
         tg.showAlert('Сначала подключите TON-кошелёк в правом верхнем углу!');
         return;
       }
@@ -161,7 +183,7 @@
     }
 
     async function handleAction(name, price) {
-      if (!tonConnectUI.connected) {
+      if (!tonConnectUI || !tonConnectUI.connected) {
         tg.showAlert('Подключите TON-кошелёк, чтобы совершать сделки!');
         return;
       }
