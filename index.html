@@ -80,19 +80,17 @@
       <button id="closePayBtn" type="button" class="btn" style="background:#3a3a45">Отмена</button>
     </div>
   </div>
-      <script>
+        <script>
     const tg=window.Telegram&&window.Telegram.WebApp?window.Telegram.WebApp:null;
     if(tg){tg.ready();tg.expand()}
     const USER_ID=tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user?String(tg.initDataUnsafe.user.id):'guest';
     const ADMIN_WALLET="UQBNyMPm7vkIo8DmURWX1j09xSdevmQp5q4MAxMEY8dg-y3S";
-    const SB_URL="https://supabase.co";
-    const SB_KEY="sb_publishable_D4Iz9iaYzbkp84HQRLvuvg_TcLLVQ_C";
     const FEE_PERCENT=0.03;
 
     let userWallet=localStorage.getItem('user_ton_wallet')||'';
     let userNfts=[],currentTab='market',currentPayLink='',lots=[];
 
-    function showMsg(t){const e=document.getElementById('toast');e.textContent=t;e.style.display='block';setTimeout(()=>e.style.display='none',3500)}
+    function showMsg(t){const e=document.getElementById('toast');e.textContent=t;e.style.display='block';setTimeout(()=>e.style.display='none',4000)}
     const walletBtn=document.getElementById('walletBtn'),walletModal=document.getElementById('walletModal'),payModal=document.getElementById('payModal');
     walletBtn.onclick=()=>{document.getElementById('walletAddrInput').value=userWallet;walletModal.classList.add('open')};
     document.getElementById('closeModalBtn').onclick=()=>walletModal.classList.remove('open');
@@ -139,18 +137,12 @@
       fetchUserNFTs(userWallet);
     }
 
-        async function loadLots(){
+    async function loadLots(){
       try{
         const r=await fetch('/api/sell?action=lots');
         const data=await r.json();
         if(r.ok&&Array.isArray(data)){lots=data;renderLots()}
         else{showMsg(data.error||'Ошибка загрузки лотов')}
-      }catch(e){showMsg('Ошибка сети: '+e.message)}
-    }
-
-      try{
-        const r=await fetch(SB_URL+"?select=*&order=id.desc",{headers:{'apikey':SB_KEY}});
-        if(r.ok){lots=await r.json();renderLots()}
       }catch(e){showMsg('Ошибка сети: '+e.message)}
     }
 
