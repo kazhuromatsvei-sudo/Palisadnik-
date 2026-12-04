@@ -22,6 +22,7 @@
     .seller{font-size:11px;color:#636366;margin-bottom:6px}
     .price{font-size:13px;color:#8e8e93;margin-bottom:12px}
     .btn{background:#3390ec;color:#fff;border:none;padding:10px;border-radius:8px;font-weight:600;width:100%;cursor:pointer}
+    .btn:disabled{opacity:.5}
     .btn-del{background:#ff3b30}
     .form-box{display:none;flex-direction:column;gap:12px}
     .form-box.active{display:flex}
@@ -51,7 +52,7 @@
   </div>
   <div id="market-section" class="grid"><div class="empty">Загрузка лотов...</div></div>
   <div id="sell-section" class="form-box">
-    <div id="nft-status" class="hint">Подключите TON-кошелёк, чтобы загрузить ваши реальные NFT-ники, номера и подарки.</div>
+    <div id="nft-status" class="hint">Подключите TON-кошелёк, чтобы загрузить всё, что находится в вашей собственности.</div>
     <select id="user-nft-select" style="display:none"></select>
     <select id="item-mode">
       <option value="market">Продажа за TON</option>
@@ -64,7 +65,7 @@
   <div id="walletModal" class="modal-bg">
     <div class="modal">
       <div class="modal-title">Привязка TON-кошелька</div>
-      <div class="hint" style="color:#8e8e93;text-align:center">Введите ваш адрес (UQ... или EQ...) для проверки ваших NFT в блокчейне TON</div>
+      <div class="hint" style="color:#8e8e93;text-align:center">Введите ваш адрес (UQ... или EQ...) для загрузки всех ваших NFT и активов из блокчейна TON</div>
       <input type="text" id="walletAddrInput" placeholder="UQ...">
       <button id="saveWalletBtn" type="button" class="btn" style="background:#0098EA">Проверить и подключить</button>
       <button id="closeModalBtn" type="button" class="btn" style="background:#3a3a45">Закрыть</button>
@@ -83,10 +84,8 @@
     const tg=window.Telegram&&window.Telegram.WebApp?window.Telegram.WebApp:null;
     if(tg){tg.ready();tg.expand()}
     const USER_ID=tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user?String(tg.initDataUnsafe.user.id):'guest';
-    const USER_NAME=tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user&&tg.initDataUnsafe.user.username?'@'+tg.initDataUnsafe.user.username:'Продавец';
     const ADMIN_WALLET="UQBNyMPm7vkIo8DmURWX1j09xSdevmQp5q4MAxMEY8dg-y3S";
-    const SB_HOST="tjwrtbquypeywugbphit.supabase.co";
-    const SB_URL="https://"+SB_HOST+"/rest/v1/lots";
+    const SB_URL="https://supabase.co";
     const SB_KEY="sb_publishable_D4Iz9iaYzbkp84HQRLvuvg_TcLLVQ_C";
     const FEE_PERCENT=0.03;
 
@@ -103,27 +102,25 @@
 
     async function fetchUserNFTs(addr){
       const status=document.getElementById('nft-status'),sel=document.getElementById('user-nft-select');
-      status.textContent='Сканируем ваши NFT в блокчейне TON...';sel.style.display='none';userNfts=[];
+      status.textContent='Сканируем всё, что находится на вашем кошельке TON...';sel.style.display='none';userNfts=[];
       try{
-        const r=await fetch(`https://tonapi.io{encodeURIComponent(addr)}/nfts?limit=100`);
+        const r=await fetch(`https://tonapi.io{encodeURIComponent(addr)}/nfts?limit=1000`);
         if(!r.ok)throw new Error('Неверный адрес кошелька');
         const data=await r.json();
         (data.nft_items||[]).forEach(n=>{
           const m=n.metadata||{},c=n.collection||{};
-          const colName=(c.name||'').toLowerCase(),itemName=m.name||'';
-          if(colName.includes('username')||itemName.startsWith('@')){
-            userNfts.push({type:'NFT Username',name:itemName.startsWith('@')?itemName:'@'+itemName});
-          }else if(colName.includes('number')||itemName.startsWith('+888')){
-            userNfts.push({type:'Number +888',name:itemName});
-          }else if(colName.includes('gift')||c.address==='EQBG-g6ahkAUGWpefWoh-DExPw5FVqGJaz5KA5V733532578'){
-            userNfts.push({type:'NFT Gift',name:itemName||'Telegram Gift'});
-          }
+          const colName=c.name||'NFT Asset',itemName=m.name||n.address.slice(0,8)+'...';
+          let assetType=colName;
+          if(colName.toLowerCase().includes('username')||itemName.startsWith('@'))assetType='NFT Username';
+          else if(colName.toLowerCase().includes('number')||itemName.startsWith('+888'))assetType='Number +888';
+          else if(colName.toLowerCase().includes('gift'))assetType='NFT Gift';
+          userNfts.push({address:n.address,type:assetType,name:itemName});
         });
         if(userNfts.length){
           sel.innerHTML=userNfts.map((x,i)=>`<option value="${i}">${x.type}: ${x.name}</option>`).join('');
-          sel.style.display='block';status.textContent=`Найдено ваших NFT: ${userNfts.length} шт.`;
+          sel.style.display='block';status.textContent=`Найдено в вашей собственности: ${userNfts.length} шт.`;
         }else{
-          status.textContent='На этом кошельке не найдено NFT Telegram (ников, +888 или подарков).';
+          status.textContent='На этом кошельке пока нет NFT, юзернеймов, номеров или подарков.';
         }
       }catch(e){status.textContent='Ошибка проверки кошелька: '+e.message}
     }
@@ -166,18 +163,23 @@
 
     document.getElementById('addLotBtn').onclick=async()=>{
       if(!userWallet){walletModal.classList.add('open');return}
-      if(!userNfts.length){showMsg('У вас нет подтверждённых NFT на кошельке!');return}
+      if(!userNfts.length){showMsg('У вас нет подтверждённых активов на кошельке!');return}
       const idx=document.getElementById('user-nft-select').value,chosen=userNfts[idx];
       const mode=document.getElementById('item-mode').value,price=parseFloat(document.getElementById('item-price').value)||0;
       if(mode==='market'&&price<=0){showMsg('Укажите цену в TON больше 0!');return}
-      const btn=document.getElementById('addLotBtn');btn.textContent='Публикация...';btn.disabled=true;
+      const btn=document.getElementById('addLotBtn');btn.textContent='Проверка через Telegram...';btn.disabled=true;
       try{
-        const r=await fetch(SB_URL,{method:'POST',headers:{'apikey':SB_KEY,'Content-Type':'application/json','Prefer':'return=representation'},body:JSON.stringify({type:chosen.type,name:chosen.name,price,mode,owner_id:USER_ID,seller_name:USER_NAME})});
-        if(r.ok){
-          document.getElementById('item-price').value='';showMsg('Подтверждённый NFT выставлен!');
+        const r=await fetch('/api/sell',{
+          method:'POST',
+          headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({initData:tg?tg.initData:'',wallet:userWallet,nftAddress:chosen.address,type:chosen.type,name:chosen.name,price,mode})
+        });
+        const resData=await r.json();
+        if(r.ok&&resData.success){
+          document.getElementById('item-price').value='';showMsg('Подтверждённый актив выставлен!');
           await loadLots();document.querySelector(`[data-tab="${mode}"]`).click();
-        }else{showMsg('Ошибка БД: '+r.status)}
-      }catch(e){showMsg('Сбой: '+e.message)}
+        }else{showMsg(resData.error||'Ошибка публикации')}
+      }catch(e){showMsg('Сбой сети: '+e.message)}
       btn.textContent='Выставить на витрину';btn.disabled=false;
     };
 
