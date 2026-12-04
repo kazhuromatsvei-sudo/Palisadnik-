@@ -23,7 +23,8 @@
     .btn{background:#3390ec;color:#fff;border:none;padding:10px;border-radius:8px;font-weight:600;width:100%;cursor:pointer}
     .form-box{display:none;flex-direction:column;gap:12px}
     .form-box.active{display:flex}
-    input,select{background:#1c1c24;border:1px solid rgba(255,255,255,.15);color:#fff;padding:12px;border-radius:10px;font-size:15px}
+    input,select{background:#1c1c24;border:1px solid rgba(255,255,255,.15);color:#fff;padding:12px;border-radius:10px;font-size:15px;width:100%}
+    .hint{font-size:12px;color:#0098EA;margin-top:-6px}
     .fee-note{font-size:12px;color:#8e8e93;text-align:center}
     .modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.8);align-items:flex-end;z-index:999}
     .modal-bg.open{display:flex}
@@ -57,8 +58,19 @@
       <option value="NFT Gift">NFT Подарок (Gift)</option>
       <option value="Number +888">Номер +888</option>
     </select>
-    <input type="text" id="item-name" placeholder="Название (например, @king)">
-    <input type="number" id="item-price" placeholder="Цена в TON (0 если обмен)">
+    <select id="gift-collection" style="display:none">
+      <option value="Plush Pepe">Plush Pepe</option>
+      <option value="Durov’s Cap">Durov’s Cap</option>
+      <option value="Precious Peach">Precious Peach</option>
+      <option value="Astral Shard">Astral Shard</option>
+      <option value="Loot Bag">Loot Bag</option>
+      <option value="Toy Bear">Toy Bear</option>
+      <option value="Signet Ring">Signet Ring</option>
+      <option value="Vintage Cigar">Vintage Cigar</option>
+    </select>
+    <input type="text" id="item-name" placeholder="@username (только латиница)">
+    <div id="input-hint" class="hint">Только латинские буквы a-z, цифры 0-9 и _ (от 4 до 32 символов)</div>
+    <input type="number" id="item-price" placeholder="Цена в TON (например, 50)">
     <div class="fee-note">Комиссия площадки при продаже: 3%</div>
     <button id="addLotBtn" type="button" class="btn">Выставить на витрину</button>
   </div>
@@ -101,6 +113,22 @@
     document.getElementById('copyAddrBtn').onclick=()=>{navigator.clipboard.writeText(ADMIN_WALLET);showMsg('Адрес кошелька скопирован!')};
     document.getElementById('openAppPayBtn').onclick=()=>{if(tg)tg.openLink(currentPayLink);else window.open(currentPayLink,'_blank')};
 
+    const typeSel=document.getElementById('item-type'),giftSel=document.getElementById('gift-collection'),nameInp=document.getElementById('item-name'),hintBox=document.getElementById('input-hint');
+    typeSel.onchange=()=>{
+      const v=typeSel.value;
+      if(v==='NFT Username'){
+        giftSel.style.display='none';nameInp.type='text';nameInp.placeholder='@username (только латиница)';
+        hintBox.textContent='Только латинские буквы a-z, цифры 0-9 и _ (от 4 до 32 символов)';
+      }else if(v==='Number +888'){
+        giftSel.style.display='none';nameInp.type='tel';nameInp.placeholder='+88800000000 (только цифры)';
+        hintBox.textContent='Обязательно начинается с +888 и содержит от 4 до 8 цифр';
+      }else{
+        giftSel.style.display='block';nameInp.type='number';nameInp.placeholder='Номер подарка (например, 412)';
+        hintBox.textContent='Выберите коллекцию из списка и укажите порядковый номер #';
+      }
+      nameInp.value='';
+    };
+
     async function loadLots(){
       try{
         const r=await fetch(SB_URL+"?select=*&order=id.desc",{headers:{'apikey':SB_KEY}});
@@ -118,14 +146,31 @@
 
     document.getElementById('addLotBtn').onclick=async()=>{
       if(!selectedWallet){walletModal.classList.add('open');return}
-      const mode=document.getElementById('item-mode').value,type=document.getElementById('item-type').value,name=document.getElementById('item-name').value.trim(),price=parseFloat(document.getElementById('item-price').value)||0;
-      if(!name||(mode==='market'&&price<=0)){showMsg('Введите название и цену!');return}
-      const btn=document.getElementById('addLotBtn');btn.textContent='Публикация...';btn.disabled=true;
+      const mode=document.getElementById('item-mode').value,type=typeSel.value,price=parseFloat(document.getElementById('item-price').value)||0;
+      let raw=nameInp.value.trim(),finalName='';
+
+      if(type==='NFT Username'){
+        if(!raw.startsWith('@'))raw='@'+raw;
+        if(!/^@[a-zA-Z0-9_]{4,32}$/.test(raw)){showMsg('Ошибка: ник должен быть на английском (@name, 4-32 симв.)!');return}
+        finalName=raw.toLowerCase();
+      }else if(type==='Number +888'){
+        let clean=raw.replace(/\s+/g,'');
+        if(!clean.startsWith('+'))clean='+'+clean;
+        if(!/^\+888\d{4,8}$/.test(clean)){showMsg('Ошибка: номер должен начинаться с +888 и содержать 4-8 цифр!');return}
+        finalName=clean;
+      }else{
+        const num=parseInt(raw,10);
+        if(!num||num<=0||num>999999){showMsg('Укажите корректный номер подарка (число)!');return}
+        finalName=giftSel.value+' #'+num;
+      }
+
+      if(mode==='market'&&price<=0){showMsg('Укажите цену в TON больше 0!');return}
+      const btn=document.getElementById('addLotBtn');btn.textContent='Проверка...';btn.disabled=true;
       try{
-        const r=await fetch(SB_URL,{method:'POST',headers:{'apikey':SB_KEY,'Content-Type':'application/json','Prefer':'return=representation'},body:JSON.stringify({type,name,price,mode})});
+        const r=await fetch(SB_URL,{method:'POST',headers:{'apikey':SB_KEY,'Content-Type':'application/json','Prefer':'return=representation'},body:JSON.stringify({type,name:finalName,price,mode})});
         if(r.ok){
-          document.getElementById('item-name').value='';document.getElementById('item-price').value='';
-          showMsg('Лот сохранён в облаке!');await loadLots();document.querySelector(`[data-tab="${mode}"]`).click();
+          nameInp.value='';document.getElementById('item-price').value='';
+          showMsg('Лот прошёл проверку и опубликован!');await loadLots();document.querySelector(`[data-tab="${mode}"]`).click();
         }else{showMsg('Ошибка БД: '+r.status)}
       }catch(e){showMsg('Сбой: '+e.message)}
       btn.textContent='Выставить на витрину';btn.disabled=false;
