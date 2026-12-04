@@ -17,6 +17,18 @@ function verifyTelegram(initData) {
 
 module.exports = async function handler(req, res) {
   try {
+    if (req.method === 'GET' && req.query.action === 'lots') {
+      const r = await fetch(`${SB_URL}?select=*&order=id.desc`, {
+        headers: { 'apikey': SB_KEY, 'Accept': 'application/json', 'User-Agent': 'PalisadnikApp/1.0' }
+      });
+      const text = await r.text();
+      try {
+        return res.status(r.status).json(JSON.parse(text));
+      } catch (e) {
+        return res.status(502).json({ error: `Supabase HTML (${r.status}): ${text.replace(/<[^>]+>/g, ' ').trim().slice(0, 100)}` });
+      }
+    }
+
     if (req.method === 'DELETE') {
       const id = req.query.id;
       const user = verifyTelegram(req.headers['x-telegram-init-data'] || '');
