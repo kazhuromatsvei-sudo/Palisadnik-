@@ -15,44 +15,56 @@ function verifyTelegram(initData) {
   return p.get('user') ? JSON.parse(p.get('user')) : null;
 }
 
+async function safeJson(response, serviceName) {
+  const text = await response.text();
+  try {
+    return JSON.parse(text);
+  } catch (e) {
+    throw new Error(`${serviceName} вернул не JSON (код ${response.status}): ${text.slice(0, 80)}`);
+  }
+}
+
 module.exports = async function handler(req, res) {
   try {
-    // 1. Загрузка всех лотов через сервер Vercel
     if (req.method === 'GET' && req.query.action === 'lots') {
       const r = await fetch(`${SB_URL}?select=*&order=id.desc`, {
-        headers: { 'apikey': SB_KEY, 'Authorization': `Bearer ${SB_KEY}` }
+        headers: { 'apikey': SB_KEY }
       });
-      const data = await r.json();
+      const data = await safeJson(r, 'Supabase');
       return res.status(r.status).json(data);
     }
 
-    // 2. Проверка активов кошелька через сервер Vercel
     if (req.method === 'GET' && req.query.action === 'nfts') {
       const wallet = req.query.wallet || '';
       const r = await fetch(`https://tonapi.io{encodeURIComponent(wallet)}/nfts?limit=1000`);
-      const data = await r.json();
+      const data = await safeJson(r, 'TonAPI');
       return res.status(r.status).json(data);
     }
 
-    // 3. Снятие лота с продажи
     if (req.method === 'DELETE') {
       const id = req.query.id;
-      const r = await fetch(`${SB_URL}?id=eq.${encodeURIComponent(id)}`, {
+      const initData = req.headers['x-telegram-init-data'] || '';
+      const user = verifyTelegram(initData);
+      if (!user) return res.status(401).json({ error: 'Откройте внутри Telegram для удаления' });
+
+      const r = await fetch(`${SB_URL}?id=eq.${encodeURIComponent(id)}&owner_id=eq.${encodeURIComponent(String(user.id))}`, {
         method: 'DELETE',
-        headers: { 'apikey': SB_KEY, 'Authorization': `Bearer ${SB_KEY}` }
+        headers: { 'apikey': SB_KEY, 'Prefer': 'return=representation' }
       });
-      return res.status(r.status).json({ success: r.ok });
+      const deleted = await safeJson(r, 'Supabase');
+      if (!r.ok) return res.status(r.status).json({ error: 'Ошибка БД: ' + JSON.stringify(deleted) });
+      if (!deleted.length) return res.status(403).json({ error: 'База запретила удаление (проверьте RLS в Supabase)' });
+      return res.status(200).json({ success: true });
     }
 
-    // 4. Выставление актива на продажу с проверкой BOT_TOKEN
     if (req.method === 'POST') {
       const { initData, wallet, nftAddress, type, name, price, mode } = req.body;
       const user = verifyTelegram(initData);
       if (!user) return res.status(401).json({ error: 'Откройте приложение внутри Telegram' });
 
       const tonRes = await fetch(`https://tonapi.io{encodeURIComponent(wallet)}/nfts?limit=1000`);
+      const tonData = await safeJson(tonRes, 'TonAPI');
       if (!tonRes.ok) return res.status(400).json({ error: 'Ошибка проверки кошелька' });
-      const tonData = await tonRes.json();
       if (!(tonData.nft_items || []).some(i => i.address === nftAddress)) {
         return res.status(403).json({ error: 'Этот актив не найден на вашем кошельке!' });
       }
@@ -61,7 +73,6 @@ module.exports = async function handler(req, res) {
         method: 'POST',
         headers: {
           'apikey': SB_KEY,
-          'Authorization': `Bearer ${SB_KEY}`,
           'Content-Type': 'application/json',
           'Prefer': 'return=representation'
         },
@@ -71,13 +82,13 @@ module.exports = async function handler(req, res) {
           seller_name: user.username ? '@' + user.username : (user.first_name || 'Продавец')
         })
       });
-
-      if (!sbRes.ok) return res.status(500).json({ error: 'Ошибка БД: ' + sbRes.status });
+      const sbData = await safeJson(sbRes, 'Supabase');
+      if (!sbRes.ok) return res.status(500).json({ error: 'Ошибка БД: ' + JSON.stringify(sbData) });
       return res.status(200).json({ success: true });
     }
 
     return res.status(405).json({ error: 'Method not allowed' });
   } catch (e) {
-    return res.status(500).json({ error: 'Ошибка сервера: ' + e.message });
+    return res.status(500).json({ error: e.message });
   }
 };
