@@ -5,7 +5,6 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
   <title>Palisadnik Market</title>
   <script src="https://telegram.org"></script>
-  <script src="https://jsdelivr.net"></script>
   <style>
     *{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,sans-serif;-webkit-tap-highlight-color:transparent}
     body{background:#0f0f14;color:#fff;padding:16px 16px 80px}
@@ -84,7 +83,9 @@
     const tg=window.Telegram&&window.Telegram.WebApp?window.Telegram.WebApp:null;
     if(tg){tg.ready();tg.expand()}
     const ADMIN_WALLET="UQBNyMPm7vkIo8DmURWX1j09xSdevmQp5q4MAxMEY8dg-y3S";
-    const db=window.supabase.createClient("https://supabase.co","sb_publishable_D4Iz9iaYzbkp84HQRLvuvg_TcLLVQ_C");
+    const SB_HOST="tjwrtbquypeywugbphit.supabase.co";
+    const SB_URL="https://"+SB_HOST+"/rest/v1/lots";
+    const SB_KEY="sb_publishable_D4Iz9iaYzbkp84HQRLvuvg_TcLLVQ_C";
     const FEE_PERCENT=0.03;
     let selectedWallet=null,currentTab='market',currentPayLink='',lots=[];
 
@@ -101,9 +102,11 @@
     document.getElementById('openAppPayBtn').onclick=()=>{if(tg)tg.openLink(currentPayLink);else window.open(currentPayLink,'_blank')};
 
     async function loadLots(){
-      const {data,error}=await db.from('lots').select('*').order('id',{ascending:false});
-      if(error){showMsg('Ошибка БД: '+error.message)}
-      else{lots=data||[];renderLots()}
+      try{
+        const r=await fetch(SB_URL+"?select=*&order=id.desc",{headers:{'apikey':SB_KEY}});
+        if(r.ok){lots=await r.json();renderLots()}
+        else{showMsg('Ошибка БД: '+r.status)}
+      }catch(e){showMsg('Сбой сети: '+e.message)}
     }
 
     document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{
@@ -118,12 +121,13 @@
       const mode=document.getElementById('item-mode').value,type=document.getElementById('item-type').value,name=document.getElementById('item-name').value.trim(),price=parseFloat(document.getElementById('item-price').value)||0;
       if(!name||(mode==='market'&&price<=0)){showMsg('Введите название и цену!');return}
       const btn=document.getElementById('addLotBtn');btn.textContent='Публикация...';btn.disabled=true;
-      const {error}=await db.from('lots').insert([{type,name,price,mode}]);
-      if(error){showMsg('Ошибка: '+error.message)}
-      else{
-        document.getElementById('item-name').value='';document.getElementById('item-price').value='';
-        showMsg('Лот сохранён в облаке!');await loadLots();document.querySelector(`[data-tab="${mode}"]`).click();
-      }
+      try{
+        const r=await fetch(SB_URL,{method:'POST',headers:{'apikey':SB_KEY,'Content-Type':'application/json','Prefer':'return=representation'},body:JSON.stringify({type,name,price,mode})});
+        if(r.ok){
+          document.getElementById('item-name').value='';document.getElementById('item-price').value='';
+          showMsg('Лот сохранён в облаке!');await loadLots();document.querySelector(`[data-tab="${mode}"]`).click();
+        }else{showMsg('Ошибка БД: '+r.status)}
+      }catch(e){showMsg('Сбой: '+e.message)}
       btn.textContent='Выставить на витрину';btn.disabled=false;
     };
 
