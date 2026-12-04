@@ -139,7 +139,15 @@
       fetchUserNFTs(userWallet);
     }
 
-    async function loadLots(){
+        async function loadLots(){
+      try{
+        const r=await fetch('/api/sell?action=lots');
+        const data=await r.json();
+        if(r.ok&&Array.isArray(data)){lots=data;renderLots()}
+        else{showMsg(data.error||'Ошибка загрузки лотов')}
+      }catch(e){showMsg('Ошибка сети: '+e.message)}
+    }
+
       try{
         const r=await fetch(SB_URL+"?select=*&order=id.desc",{headers:{'apikey':SB_KEY}});
         if(r.ok){lots=await r.json();renderLots()}
