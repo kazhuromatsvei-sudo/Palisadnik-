@@ -80,13 +80,11 @@
       <button id="closePayBtn" type="button" class="btn" style="background:#3a3a45">Отмена</button>
     </div>
   </div>
-  <script>
+    <script>
     const tg=window.Telegram&&window.Telegram.WebApp?window.Telegram.WebApp:null;
     if(tg){tg.ready();tg.expand()}
     const USER_ID=tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user?String(tg.initDataUnsafe.user.id):'guest';
     const ADMIN_WALLET="UQBNyMPm7vkIo8DmURWX1j09xSdevmQp5q4MAxMEY8dg-y3S";
-    const SB_URL="https://supabase.co";
-    const SB_KEY="sb_publishable_D4Iz9iaYzbkp84HQRLvuvg_TcLLVQ_C";
     const FEE_PERCENT=0.03;
 
     let userWallet=localStorage.getItem('user_ton_wallet')||'';
@@ -104,9 +102,9 @@
       const status=document.getElementById('nft-status'),sel=document.getElementById('user-nft-select');
       status.textContent='Сканируем всё, что находится на вашем кошельке TON...';sel.style.display='none';userNfts=[];
       try{
-        const r=await fetch(`https://tonapi.io{encodeURIComponent(addr)}/nfts?limit=1000`);
-        if(!r.ok)throw new Error('Неверный адрес кошелька');
+        const r=await fetch(`/api/sell?action=nfts&wallet=${encodeURIComponent(addr)}`);
         const data=await r.json();
+        if(!r.ok)throw new Error(data.error||'Неверный адрес кошелька');
         (data.nft_items||[]).forEach(n=>{
           const m=n.metadata||{},c=n.collection||{};
           const colName=c.name||'NFT Asset',itemName=m.name||n.address.slice(0,8)+'...';
@@ -141,14 +139,16 @@
 
     async function loadLots(){
       try{
-        const r=await fetch(SB_URL+"?select=*&order=id.desc",{headers:{'apikey':SB_KEY}});
-        if(r.ok){lots=await r.json();renderLots()}
+        const r=await fetch('/api/sell?action=lots');
+        const data=await r.json();
+        if(r.ok&&Array.isArray(data)){lots=data;renderLots()}
+        else{showMsg(data.error||'Ошибка загрузки лотов')}
       }catch(e){showMsg('Ошибка сети: '+e.message)}
     }
 
     async function deleteLot(id){
       try{
-        const r=await fetch(`${SB_URL}?id=eq.${id}`,{method:'DELETE',headers:{'apikey':SB_KEY}});
+        const r=await fetch(`/api/sell?id=${encodeURIComponent(id)}`,{method:'DELETE'});
         if(r.ok){showMsg('Лот снят с продажи!');await loadLots()}
         else{showMsg('Ошибка удаления: '+r.status)}
       }catch(e){showMsg('Сбой: '+e.message)}
