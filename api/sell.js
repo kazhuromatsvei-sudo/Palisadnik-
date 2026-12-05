@@ -1,8 +1,8 @@
 const crypto = require('crypto');
 
-const KV_URL = process.env.STORAGE_REST_API_URL || process.env.KV_REST_API_URL;
-const KV_TOKEN = process.env.STORAGE_REST_API_TOKEN || process.env.KV_REST_API_TOKEN;
-const BOT_TOKEN = (process.env.BOT_TOKEN || '').trim();
+const KV_URL = (process.env.STORAGE_REST_API_URL || process.env.KV_REST_API_URL || '').trim();
+const KV_TOKEN = (process.env.STORAGE_REST_API_TOKEN || process.env.KV_REST_API_TOKEN || '').trim();
+const BOT_TOKEN = (process.env.BOT_TOKEN || '').replace(/[^\x21-\x7E]/g, '');
 
 function verifyTelegram(initData, userUnsafe) {
   if (initData) {
@@ -44,22 +44,28 @@ async function getLots() {
     headers: { Authorization: `Bearer ${KV_TOKEN}` }
   });
   const data = await r.json();
-  return data.result ? JSON.parse(data.result) : [];
+  let val = data.result;
+  if (typeof val === 'string') {
+    try { val = JSON.parse(val); } catch (e) { val = []; }
+  }
+  if (typeof val === 'string') {
+    try { val = JSON.parse(val); } catch (e) { val = []; }
+  }
+  return Array.isArray(val) ? val : [];
 }
 
 async function saveLots(lots) {
   await fetch(`${KV_URL}/set/palisadnik_lots`, {
     method: 'POST',
-    headers: { Authorization: `Bearer ${KV_TOKEN}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify(JSON.stringify(lots))
+    headers: { Authorization: `Bearer ${KV_TOKEN}`, 'Content-Type': 'text/plain' },
+    body: JSON.stringify(lots)
   });
 }
 
 module.exports = async function handler(req, res) {
   try {
     if (req.method === 'GET' && req.query.action === 'nfts') {
-      const items = await fetchWalletNFTs(req.query.wallet || '');
-      return res.status(200).json({ nft_items: items });
+      return res.status(200).json({ nft_items: await fetchWalletNFTs(req.query.wallet || '') });
     }
 
     if (req.method === 'GET' && req.query.action === 'lots') {
@@ -92,10 +98,16 @@ module.exports = async function handler(req, res) {
         finalName = '@' + user.username;
         finalType = 'TG Username';
       } else if (nftAddress === 'tg_channel') {
+        if (!BOT_TOKEN) return res.status(500).json({ error: 'BOT_TOKEN пустой в настройках Vercel' });
         const cleanUser = '@' + String(name || '').replace(/^@/, '').trim();
         if (cleanUser.length < 4) return res.status(400).json({ error: 'Введите корректный @username канала!' });
-        const chatRes = await fetch(`https://telegram.org{BOT_TOKEN}/getChatMember?chat_id=${encodeURIComponent(cleanUser)}&user_id=${user.id}`);
-        const chatData = await chatRes.json();
+        let chatData;
+        try {
+          const chatRes = await fetch(`https://telegram.org{BOT_TOKEN}/getChatMember?chat_id=${encodeURIComponent(cleanUser)}&user_id=${user.id}`);
+          chatData = await chatRes.json();
+        } catch (err) {
+          return res.status(502).json({ error: 'Ошибка запроса к Telegram API: ' + (err.cause ? err.cause.message : err.message) });
+        }
         if (!chatData.ok || chatData.result.status !== 'creator') {
           return res.status(403).json({ error: 'Добавьте бота в админы канала ' + cleanUser + ', чтобы подтвердить, что вы создатель!' });
         }
