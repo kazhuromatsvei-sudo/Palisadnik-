@@ -2,6 +2,7 @@ const crypto = require('crypto');
 
 const KV_URL = process.env.STORAGE_REST_API_URL || process.env.KV_REST_API_URL;
 const KV_TOKEN = process.env.STORAGE_REST_API_TOKEN || process.env.KV_REST_API_TOKEN;
+const BOT_TOKEN = process.env.BOT_TOKEN || '';
 
 function verifyTelegram(initData) {
   if (!initData) return null;
@@ -10,13 +11,12 @@ function verifyTelegram(initData) {
   if (!hash) return null;
   p.delete('hash');
   const str = Array.from(p.entries()).sort(([a], [b]) => a.localeCompare(b)).map(([k, v]) => `${k}=${v}`).join('\n');
-  const key = crypto.createHmac('sha256', 'WebAppData').update(process.env.BOT_TOKEN || '').digest();
+  const key = crypto.createHmac('sha256', 'WebAppData').update(BOT_TOKEN).digest();
   if (crypto.createHmac('sha256', key).update(str).digest('hex') !== hash) return null;
   return p.get('user') ? JSON.parse(p.get('user')) : null;
 }
 
 async function fetchWalletNFTs(wallet) {
-  // 1. Пробуем TonAPI
   try {
     const r = await fetch(`https://tonapi.io{encodeURIComponent(wallet)}/nfts?limit=1000`, {
       headers: { 'Accept': 'application/json', 'User-Agent': 'Mozilla/5.0' }
@@ -31,11 +31,10 @@ async function fetchWalletNFTs(wallet) {
     }
   } catch (e) {}
 
-  // 2. Резервный официальный TON Center API v3 (если TonAPI недоступен)
   const r2 = await fetch(`https://toncenter.com{encodeURIComponent(wallet)}&limit=100`, {
     headers: { 'Accept': 'application/json' }
   });
-  if (!r2.ok) throw new Error('Не удалось получить данные из сети TON');
+  if (!r2.ok) return [];
   const d2 = await r2.json();
   const meta = d2.metadata || {};
   return (d2.nft_items || []).map(n => {
@@ -91,10 +90,22 @@ module.exports = async function handler(req, res) {
       const user = verifyTelegram(initData);
       if (!user) return res.status(401).json({ error: 'Откройте внутри Telegram' });
 
+      let finalName = name;
+      let finalType = type;
+
       if (nftAddress === 'tg_username') {
         if (!user.username || name !== '@' + user.username) {
           return res.status(403).json({ error: 'Этот @username не принадлежит вашему аккаунту!' });
         }
+      } else if (nftAddress === 'tg_channel') {
+        const cleanUser = '@' + name.replace(/^@/, '').trim();
+        const chatRes = await fetch(`https://telegram.org{BOT_TOKEN}/getChatMember?chat_id=${encodeURIComponent(cleanUser)}&user_id=${user.id}`);
+        const chatData = await chatRes.json();
+        if (!chatData.ok || chatData.result.status !== 'creator') {
+          return res.status(403).json({ error: 'Добавьте бота в админы канала ' + cleanUser + ', чтобы подтвердить, что вы владелец!' });
+        }
+        finalName = cleanUser;
+        finalType = 'Channel @username';
       } else {
         const items = await fetchWalletNFTs(wallet);
         if (!items.some(i => i.address === nftAddress)) {
@@ -105,8 +116,8 @@ module.exports = async function handler(req, res) {
       const lots = await getLots();
       lots.unshift({
         id: Date.now(),
-        type,
-        name,
+        type: finalType,
+        name: finalName,
         price,
         mode,
         owner_id: String(user.id),
