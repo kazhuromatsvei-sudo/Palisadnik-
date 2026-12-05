@@ -98,30 +98,37 @@
     document.getElementById('copyAddrBtn').onclick=()=>{navigator.clipboard.writeText(ADMIN_WALLET);showMsg('Адрес скопирован!')};
     document.getElementById('openAppPayBtn').onclick=()=>{if(tg)tg.openLink(currentPayLink);else window.open(currentPayLink,'_blank')};
 
-    async function fetchUserNFTs(addr){
+        async function fetchUserNFTs(addr){
       const status=document.getElementById('nft-status'),sel=document.getElementById('user-nft-select');
-      status.textContent='Сканируем всё, что находится на вашем кошельке TON...';sel.style.display='none';userNfts=[];
+      status.textContent='Загружаем ваши ники и активы...';sel.style.display='none';userNfts=[];
+      const tgUser=tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user?tg.initDataUnsafe.user:null;
+      if(tgUser&&tgUser.username){
+        userNfts.push({address:'tg_username',type:'TG Username',name:'@'+tgUser.username});
+      }
       try{
-        const r=await fetch(`https://tonapi.io{encodeURIComponent(addr)}/nfts?limit=1000`);
-        if(!r.ok)throw new Error('Неверный адрес кошелька');
-        const data=await r.json();
-        (data.nft_items||[]).forEach(n=>{
-          const m=n.metadata||{},c=n.collection||{};
-          const colName=c.name||'NFT Asset',itemName=m.name||n.address.slice(0,8)+'...';
-          let assetType=colName;
-          if(colName.toLowerCase().includes('username')||itemName.startsWith('@'))assetType='NFT Username';
-          else if(colName.toLowerCase().includes('number')||itemName.startsWith('+888'))assetType='Number +888';
-          else if(colName.toLowerCase().includes('gift'))assetType='NFT Gift';
-          userNfts.push({address:n.address,type:assetType,name:itemName});
-        });
+        if(addr){
+          const r=await fetch(`/api/sell?action=nfts&wallet=${encodeURIComponent(addr)}`);
+          const data=await r.json();
+          if(!r.ok)throw new Error(data.error||'Неверный адрес кошелька');
+          (data.nft_items||[]).forEach(n=>{
+            const m=n.metadata||{},c=n.collection||{};
+            const colName=c.name||'NFT Asset',itemName=m.name||n.address.slice(0,8)+'...';
+            let assetType=colName;
+            if(colName.toLowerCase().includes('username')||itemName.startsWith('@'))assetType='NFT Username';
+            else if(colName.toLowerCase().includes('number')||itemName.startsWith('+888'))assetType='Number +888';
+            else if(colName.toLowerCase().includes('gift'))assetType='NFT Gift';
+            userNfts.push({address:n.address,type:assetType,name:itemName});
+          });
+        }
         if(userNfts.length){
           sel.innerHTML=userNfts.map((x,i)=>`<option value="${i}">${x.type}: ${x.name}</option>`).join('');
           sel.style.display='block';status.textContent=`Найдено в вашей собственности: ${userNfts.length} шт.`;
         }else{
-          status.textContent='На этом кошельке пока нет NFT, юзернеймов, номеров или подарков.';
+          status.textContent='Ники и NFT не найдены. Убедитесь, что ввели адрес TON Space / Tonkeeper (а не биржевой адрес).';
         }
       }catch(e){status.textContent='Ошибка проверки кошелька: '+e.message}
     }
+    fetchUserNFTs(userWallet);
 
     document.getElementById('saveWalletBtn').onclick=()=>{
       const val=document.getElementById('walletAddrInput').value.trim();
