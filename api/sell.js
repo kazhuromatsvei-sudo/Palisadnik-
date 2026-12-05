@@ -3,6 +3,14 @@ const crypto = require('crypto');
 const SB_URL = 'https://supabase.co';
 const SB_KEY = 'sb_publishable_D4Iz9iaYzbkp84HQRLvuvg_TcLLVQ_C';
 
+const sbHeaders = {
+  'apikey': SB_KEY,
+  'Accept': 'application/json',
+  'Accept-Profile': 'public',
+  'Content-Profile': 'public',
+  'Content-Type': 'application/json'
+};
+
 function verifyTelegram(initData) {
   if (!initData) return null;
   const p = new URLSearchParams(initData);
@@ -18,15 +26,10 @@ function verifyTelegram(initData) {
 module.exports = async function handler(req, res) {
   try {
     if (req.method === 'GET' && req.query.action === 'lots') {
-      const r = await fetch(`${SB_URL}?select=*&order=id.desc`, {
-        headers: { 'apikey': SB_KEY, 'Accept': 'application/json', 'User-Agent': 'PalisadnikApp/1.0' }
-      });
+      const r = await fetch(`${SB_URL}?select=*&order=id.desc`, { headers: sbHeaders });
       const text = await r.text();
-      try {
-        return res.status(r.status).json(JSON.parse(text));
-      } catch (e) {
-        return res.status(502).json({ error: `Supabase HTML (${r.status}): ${text.replace(/<[^>]+>/g, ' ').trim().slice(0, 100)}` });
-      }
+      if (!r.ok) return res.status(r.status).json({ error: `Ошибка Supabase (${r.status}): ${text.slice(0, 100)}` });
+      return res.status(200).json(JSON.parse(text));
     }
 
     if (req.method === 'DELETE') {
@@ -36,9 +39,10 @@ module.exports = async function handler(req, res) {
 
       const r = await fetch(`${SB_URL}?id=eq.${encodeURIComponent(id)}&owner_id=eq.${encodeURIComponent(String(user.id))}`, {
         method: 'DELETE',
-        headers: { 'apikey': SB_KEY, 'Accept': 'application/json', 'Prefer': 'return=representation' }
+        headers: { ...sbHeaders, 'Prefer': 'return=representation' }
       });
-      if (!r.ok) return res.status(r.status).json({ error: 'Ошибка БД: ' + r.status });
+      const text = await r.text();
+      if (!r.ok) return res.status(r.status).json({ error: `Ошибка удаления (${r.status}): ${text.slice(0, 100)}` });
       return res.status(200).json({ success: true });
     }
 
@@ -58,19 +62,15 @@ module.exports = async function handler(req, res) {
 
       const sbRes = await fetch(SB_URL, {
         method: 'POST',
-        headers: {
-          'apikey': SB_KEY,
-          'Accept': 'application/json',
-          'Content-Type': 'application/json',
-          'Prefer': 'return=representation'
-        },
+        headers: { ...sbHeaders, 'Prefer': 'return=representation' },
         body: JSON.stringify({
           type, name, price, mode,
           owner_id: String(user.id),
           seller_name: user.username ? '@' + user.username : (user.first_name || 'Продавец')
         })
       });
-      if (!sbRes.ok) return res.status(500).json({ error: 'Ошибка БД: ' + sbRes.status });
+      const text = await sbRes.text();
+      if (!sbRes.ok) return res.status(500).json({ error: `Ошибка записи (${sbRes.status}): ${text.slice(0, 100)}` });
       return res.status(200).json({ success: true });
     }
 
