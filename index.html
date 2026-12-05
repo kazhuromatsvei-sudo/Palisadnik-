@@ -97,7 +97,8 @@
       <button id="closePayBtn" type="button" class="btn btn-sec">Закрыть</button>
     </div>
   </div>
-  <script>
+    <script>
+    window.onerror=function(m,u,l){alert('Ошибка в строке '+l+': '+m)};
     const tg=window.Telegram&&window.Telegram.WebApp?window.Telegram.WebApp:null;
     if(tg){tg.ready();tg.expand()}
     const tgUserObj=tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user?tg.initDataUnsafe.user:null;
