@@ -15,6 +15,40 @@ function verifyTelegram(initData) {
   return p.get('user') ? JSON.parse(p.get('user')) : null;
 }
 
+async function fetchWalletNFTs(wallet) {
+  // 1. Пробуем TonAPI
+  try {
+    const r = await fetch(`https://tonapi.io{encodeURIComponent(wallet)}/nfts?limit=1000`, {
+      headers: { 'Accept': 'application/json', 'User-Agent': 'Mozilla/5.0' }
+    });
+    if (r.ok) {
+      const data = await r.json();
+      return (data.nft_items || []).map(n => ({
+        address: n.address,
+        colName: (n.collection && n.collection.name) || 'NFT Asset',
+        itemName: (n.metadata && n.metadata.name) || n.address.slice(0, 8) + '...'
+      }));
+    }
+  } catch (e) {}
+
+  // 2. Резервный официальный TON Center API v3 (если TonAPI недоступен)
+  const r2 = await fetch(`https://toncenter.com{encodeURIComponent(wallet)}&limit=100`, {
+    headers: { 'Accept': 'application/json' }
+  });
+  if (!r2.ok) throw new Error('Не удалось получить данные из сети TON');
+  const d2 = await r2.json();
+  const meta = d2.metadata || {};
+  return (d2.nft_items || []).map(n => {
+    const m = (meta[n.address] && meta[n.address].token_info && meta[n.address].token_info[0]) || {};
+    const c = (n.collection_address && meta[n.collection_address] && meta[n.collection_address].token_info && meta[n.collection_address].token_info[0]) || {};
+    return {
+      address: n.address,
+      colName: c.name || 'NFT Asset',
+      itemName: m.name || n.address.slice(0, 8) + '...'
+    };
+  });
+}
+
 async function getLots() {
   const r = await fetch(`${KV_URL}/get/palisadnik_lots`, {
     headers: { Authorization: `Bearer ${KV_TOKEN}` }
@@ -34,12 +68,8 @@ async function saveLots(lots) {
 module.exports = async function handler(req, res) {
   try {
     if (req.method === 'GET' && req.query.action === 'nfts') {
-      const wallet = req.query.wallet || '';
-      const r = await fetch(`https://tonapi.io{encodeURIComponent(wallet)}/nfts?limit=1000`, {
-        headers: { 'Accept': 'application/json' }
-      });
-      const data = await r.json();
-      return res.status(r.status).json(data);
+      const items = await fetchWalletNFTs(req.query.wallet || '');
+      return res.status(200).json({ nft_items: items });
     }
 
     if (req.method === 'GET' && req.query.action === 'lots') {
@@ -66,12 +96,8 @@ module.exports = async function handler(req, res) {
           return res.status(403).json({ error: 'Этот @username не принадлежит вашему аккаунту!' });
         }
       } else {
-        const tonRes = await fetch(`https://tonapi.io{encodeURIComponent(wallet)}/nfts?limit=1000`, {
-          headers: { 'Accept': 'application/json' }
-        });
-        if (!tonRes.ok) return res.status(400).json({ error: 'Ошибка проверки кошелька' });
-        const tonData = await tonRes.json();
-        if (!(tonData.nft_items || []).some(i => i.address === nftAddress)) {
+        const items = await fetchWalletNFTs(wallet);
+        if (!items.some(i => i.address === nftAddress)) {
           return res.status(403).json({ error: 'Этот актив не найден на вашем кошельке!' });
         }
       }
