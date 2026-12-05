@@ -5,7 +5,6 @@ const SB_KEY = (process.env.SB_KEY || '').trim();
 
 const sbHeaders = {
   'apikey': SB_KEY,
-  'Authorization': `Bearer ${SB_KEY}`,
   'Accept': 'application/json',
   'Content-Type': 'application/json'
 };
