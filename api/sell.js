@@ -1,13 +1,7 @@
 const crypto = require('crypto');
 
-const SB_URL = 'https://supabase.co';
-const SB_KEY = (process.env.SB_KEY || '').trim();
-
-const sbHeaders = {
-  'apikey': SB_KEY,
-  'Accept': 'application/json',
-  'Content-Type': 'application/json'
-};
+const KV_URL = process.env.STORAGE_REST_API_URL || process.env.KV_REST_API_URL;
+const KV_TOKEN = process.env.STORAGE_REST_API_TOKEN || process.env.KV_REST_API_TOKEN;
 
 function verifyTelegram(initData) {
   if (!initData) return null;
@@ -21,35 +15,41 @@ function verifyTelegram(initData) {
   return p.get('user') ? JSON.parse(p.get('user')) : null;
 }
 
+async function getLots() {
+  const r = await fetch(`${KV_URL}/get/palisadnik_lots`, {
+    headers: { Authorization: `Bearer ${KV_TOKEN}` }
+  });
+  const data = await r.json();
+  return data.result ? JSON.parse(data.result) : [];
+}
+
+async function saveLots(lots) {
+  await fetch(`${KV_URL}/set/palisadnik_lots`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${KV_TOKEN}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify(JSON.stringify(lots))
+  });
+}
+
 module.exports = async function handler(req, res) {
   try {
-    if (!SB_KEY) return res.status(500).json({ error: 'Добавьте переменную SB_KEY в настройки Vercel' });
-
-        if (req.method === 'GET' && req.query.action === 'lots') {
-      const r = await fetch(`${SB_URL}?select=*&order=id.desc`, {
-        headers: { 'apikey': SB_KEY }
-      });
-      const text = await r.text();
-      if (!r.ok) {
-        const srv = r.headers.get('server') || '';
-        const ct = r.headers.get('content-type') || '';
-        return res.status(r.status).json({ error: `406 от [${srv}] (${ct}): ${text.slice(0, 80)}` });
-      }
-      return res.status(200).json(JSON.parse(text));
+    if (!KV_URL || !KV_TOKEN) {
+      return res.status(500).json({ error: 'База не подключена в Vercel Storage' });
     }
 
+    if (req.method === 'GET' && req.query.action === 'lots') {
+      const lots = await getLots();
+      return res.status(200).json(lots);
+    }
 
     if (req.method === 'DELETE') {
-      const id = req.query.id;
+      const id = String(req.query.id);
       const user = verifyTelegram(req.headers['x-telegram-init-data'] || '');
       if (!user) return res.status(401).json({ error: 'Откройте внутри Telegram' });
 
-      const r = await fetch(`${SB_URL}?id=eq.${encodeURIComponent(id)}&owner_id=eq.${encodeURIComponent(String(user.id))}`, {
-        method: 'DELETE',
-        headers: { ...sbHeaders, 'Prefer': 'return=representation' }
-      });
-      const text = await r.text();
-      if (!r.ok) return res.status(r.status).json({ error: `Ошибка удаления (${r.status}): ${text.slice(0, 100)}` });
+      const lots = await getLots();
+      const filtered = lots.filter(l => !(String(l.id) === id && String(l.owner_id) === String(user.id)));
+      await saveLots(filtered);
       return res.status(200).json({ success: true });
     }
 
@@ -67,17 +67,17 @@ module.exports = async function handler(req, res) {
         return res.status(403).json({ error: 'Этот актив не найден на вашем кошельке!' });
       }
 
-      const sbRes = await fetch(SB_URL, {
-        method: 'POST',
-        headers: { ...sbHeaders, 'Prefer': 'return=representation' },
-        body: JSON.stringify({
-          type, name, price, mode,
-          owner_id: String(user.id),
-          seller_name: user.username ? '@' + user.username : (user.first_name || 'Продавец')
-        })
+      const lots = await getLots();
+      lots.unshift({
+        id: Date.now(),
+        type,
+        name,
+        price,
+        mode,
+        owner_id: String(user.id),
+        seller_name: user.username ? '@' + user.username : (user.first_name || 'Продавец')
       });
-      const text = await sbRes.text();
-      if (!sbRes.ok) return res.status(500).json({ error: `Ошибка записи (${sbRes.status}): ${text.slice(0, 100)}` });
+      await saveLots(lots);
       return res.status(200).json({ success: true });
     }
 
