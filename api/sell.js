@@ -33,13 +33,17 @@ async function saveLots(lots) {
 
 module.exports = async function handler(req, res) {
   try {
-    if (!KV_URL || !KV_TOKEN) {
-      return res.status(500).json({ error: 'База не подключена в Vercel Storage' });
+    if (req.method === 'GET' && req.query.action === 'nfts') {
+      const wallet = req.query.wallet || '';
+      const r = await fetch(`https://tonapi.io{encodeURIComponent(wallet)}/nfts?limit=1000`, {
+        headers: { 'Accept': 'application/json' }
+      });
+      const data = await r.json();
+      return res.status(r.status).json(data);
     }
 
     if (req.method === 'GET' && req.query.action === 'lots') {
-      const lots = await getLots();
-      return res.status(200).json(lots);
+      return res.status(200).json(await getLots());
     }
 
     if (req.method === 'DELETE') {
@@ -48,8 +52,7 @@ module.exports = async function handler(req, res) {
       if (!user) return res.status(401).json({ error: 'Откройте внутри Telegram' });
 
       const lots = await getLots();
-      const filtered = lots.filter(l => !(String(l.id) === id && String(l.owner_id) === String(user.id)));
-      await saveLots(filtered);
+      await saveLots(lots.filter(l => !(String(l.id) === id && String(l.owner_id) === String(user.id))));
       return res.status(200).json({ success: true });
     }
 
@@ -58,13 +61,19 @@ module.exports = async function handler(req, res) {
       const user = verifyTelegram(initData);
       if (!user) return res.status(401).json({ error: 'Откройте внутри Telegram' });
 
-      const tonRes = await fetch(`https://tonapi.io{encodeURIComponent(wallet)}/nfts?limit=1000`, {
-        headers: { 'Accept': 'application/json' }
-      });
-      if (!tonRes.ok) return res.status(400).json({ error: 'Ошибка проверки кошелька' });
-      const tonData = await tonRes.json();
-      if (!(tonData.nft_items || []).some(i => i.address === nftAddress)) {
-        return res.status(403).json({ error: 'Этот актив не найден на вашем кошельке!' });
+      if (nftAddress === 'tg_username') {
+        if (!user.username || name !== '@' + user.username) {
+          return res.status(403).json({ error: 'Этот @username не принадлежит вашему аккаунту!' });
+        }
+      } else {
+        const tonRes = await fetch(`https://tonapi.io{encodeURIComponent(wallet)}/nfts?limit=1000`, {
+          headers: { 'Accept': 'application/json' }
+        });
+        if (!tonRes.ok) return res.status(400).json({ error: 'Ошибка проверки кошелька' });
+        const tonData = await tonRes.json();
+        if (!(tonData.nft_items || []).some(i => i.address === nftAddress)) {
+          return res.status(403).json({ error: 'Этот актив не найден на вашем кошельке!' });
+        }
       }
 
       const lots = await getLots();
