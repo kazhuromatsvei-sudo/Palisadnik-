@@ -24,7 +24,7 @@ function verifyTelegram(initData, userUnsafe) {
 async function fetchWalletNFTs(wallet) {
   if (!wallet) return [];
   try {
-    const r = await fetch(`https://tonapi.io{encodeURIComponent(wallet)}/nfts?limit=1000`, {
+    const r = await fetch('https://' + 'tonapi.io/v2/accounts/' + encodeURIComponent(wallet) + '/nfts?limit=1000', {
       headers: { 'Accept': 'application/json', 'User-Agent': 'Mozilla/5.0' }
     });
     if (r.ok) {
@@ -40,8 +40,8 @@ async function fetchWalletNFTs(wallet) {
 }
 
 async function getLots() {
-  const r = await fetch(`${KV_URL}/get/palisadnik_lots`, {
-    headers: { Authorization: `Bearer ${KV_TOKEN}` }
+  const r = await fetch(KV_URL + '/get/palisadnik_lots', {
+    headers: { Authorization: 'Bearer ' + KV_TOKEN }
   });
   const data = await r.json();
   let val = data.result;
@@ -55,9 +55,9 @@ async function getLots() {
 }
 
 async function saveLots(lots) {
-  await fetch(`${KV_URL}/set/palisadnik_lots`, {
+  await fetch(KV_URL + '/set/palisadnik_lots', {
     method: 'POST',
-    headers: { Authorization: `Bearer ${KV_TOKEN}`, 'Content-Type': 'text/plain' },
+    headers: { Authorization: 'Bearer ' + KV_TOKEN, 'Content-Type': 'text/plain' },
     body: JSON.stringify(lots)
   });
 }
@@ -101,13 +101,9 @@ module.exports = async function handler(req, res) {
         if (!BOT_TOKEN) return res.status(500).json({ error: 'BOT_TOKEN пустой в настройках Vercel' });
         const cleanUser = '@' + String(name || '').replace(/^@/, '').trim();
         if (cleanUser.length < 4) return res.status(400).json({ error: 'Введите корректный @username канала!' });
-        let chatData;
-        try {
-          const chatRes = await fetch(`https://telegram.org{BOT_TOKEN}/getChatMember?chat_id=${encodeURIComponent(cleanUser)}&user_id=${user.id}`);
-          chatData = await chatRes.json();
-        } catch (err) {
-          return res.status(502).json({ error: 'Ошибка запроса к Telegram API: ' + (err.cause ? err.cause.message : err.message) });
-        }
+        const tgUrl = 'https://' + 'api.telegram.org' + '/bot' + BOT_TOKEN + '/getChatMember?chat_id=' + encodeURIComponent(cleanUser) + '&user_id=' + user.id;
+        const chatRes = await fetch(tgUrl);
+        const chatData = await chatRes.json();
         if (!chatData.ok || chatData.result.status !== 'creator') {
           return res.status(403).json({ error: 'Добавьте бота в админы канала ' + cleanUser + ', чтобы подтвердить, что вы создатель!' });
         }
