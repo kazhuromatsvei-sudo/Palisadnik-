@@ -21,6 +21,18 @@ function verifyTelegram(initData, userUnsafe) {
   return null;
 }
 
+async function sendBotMsg(chatId, text) {
+  if (!BOT_TOKEN || !chatId) return;
+  try {
+    const url = 'https://' + 'api.telegram.org' + '/bot' + BOT_TOKEN + '/sendMessage';
+    await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ chat_id: chatId, text, parse_mode: 'HTML' })
+    });
+  } catch (e) {}
+}
+
 async function fetchWalletNFTs(wallet) {
   if (!wallet) return [];
   try {
@@ -45,12 +57,8 @@ async function getLots() {
   });
   const data = await r.json();
   let val = data.result;
-  if (typeof val === 'string') {
-    try { val = JSON.parse(val); } catch (e) { val = []; }
-  }
-  if (typeof val === 'string') {
-    try { val = JSON.parse(val); } catch (e) { val = []; }
-  }
+  if (typeof val === 'string') { try { val = JSON.parse(val); } catch (e) { val = []; } }
+  if (typeof val === 'string') { try { val = JSON.parse(val); } catch (e) { val = []; } }
   return Array.isArray(val) ? val : [];
 }
 
@@ -83,6 +91,38 @@ module.exports = async function handler(req, res) {
       return res.status(200).json({ success: true });
     }
 
+    if (req.method === 'PATCH') {
+      const { initData, userUnsafe, id, price } = req.body;
+      const user = verifyTelegram(initData, userUnsafe);
+      if (!user) return res.status(401).json({ error: 'Откройте внутри Telegram' });
+      const newPrice = parseFloat(price);
+      if (!newPrice || newPrice <= 0) return res.status(400).json({ error: 'Укажите корректную цену' });
+
+      const lots = await getLots();
+      const idx = lots.findIndex(l => String(l.id) === String(id) && String(l.owner_id) === String(user.id));
+      if (idx === -1) return res.status(404).json({ error: 'Лот не найден' });
+      lots[idx].price = newPrice;
+      await saveLots(lots);
+      return res.status(200).json({ success: true });
+    }
+
+    if (req.method === 'POST' && req.query.action === 'notify') {
+      const { initData, userUnsafe, lotId, actionType } = req.body;
+      const buyer = verifyTelegram(initData, userUnsafe);
+      if (!buyer) return res.status(401).json({ error: 'Откройте внутри Telegram' });
+
+      const lots = await getLots();
+      const lot = lots.find(l => String(l.id) === String(lotId));
+      if (!lot) return res.status(404).json({ error: 'Лот уже снят с продажи' });
+
+      const buyerTag = buyer.username ? '@' + buyer.username : (buyer.first_name || 'Покупатель');
+      const msg = actionType === 'swap'
+        ? `🔄 <b>Новое предложение обмена в Palisadnik!</b>\nЛот: <b>${lot.name}</b>\nПокупатель: ${buyerTag} (ID: <code>${buyer.id}</code>)`
+        : `💎 <b>Интерес к покупке вашего лота в Palisadnik!</b>\nЛот: <b>${lot.name}</b> (${lot.price} TON)\nПокупатель: ${buyerTag} (ID: <code>${buyer.id}</code>)`;
+      await sendBotMsg(lot.owner_id, msg);
+      return res.status(200).json({ success: true });
+    }
+
     if (req.method === 'POST') {
       const { initData, userUnsafe, wallet, nftAddress, type, name, price, mode } = req.body;
       const user = verifyTelegram(initData, userUnsafe);
@@ -92,9 +132,7 @@ module.exports = async function handler(req, res) {
       let finalType = type;
 
       if (nftAddress === 'tg_username') {
-        if (!user.username) {
-          return res.status(400).json({ error: 'У вашего аккаунта не задан @username в настройках Telegram!' });
-        }
+        if (!user.username) return res.status(400).json({ error: 'У вашего аккаунта не задан @username в настройках Telegram!' });
         finalName = '@' + user.username;
         finalType = 'TG Username';
       } else if (nftAddress === 'tg_channel') {
@@ -117,12 +155,17 @@ module.exports = async function handler(req, res) {
       }
 
       const lots = await getLots();
+      if (lots.some(l => l.name.toLowerCase() === finalName.toLowerCase() && l.mode === mode)) {
+        return res.status(400).json({ error: 'Этот лот уже выставлен на витрине!' });
+      }
+
       lots.unshift({
         id: Date.now(),
         type: finalType,
         name: finalName,
         price,
         mode,
+        seller_wallet: wallet || '',
         owner_id: String(user.id),
         seller_name: user.username ? '@' + user.username : (user.first_name || 'Продавец')
       });
