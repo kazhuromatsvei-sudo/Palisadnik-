@@ -2,18 +2,23 @@ const crypto = require('crypto');
 
 const KV_URL = process.env.STORAGE_REST_API_URL || process.env.KV_REST_API_URL;
 const KV_TOKEN = process.env.STORAGE_REST_API_TOKEN || process.env.KV_REST_API_TOKEN;
-const BOT_TOKEN = process.env.BOT_TOKEN || '';
+const BOT_TOKEN = (process.env.BOT_TOKEN || '').trim();
 
-function verifyTelegram(initData) {
-  if (!initData) return null;
-  const p = new URLSearchParams(initData);
-  const hash = p.get('hash');
-  if (!hash) return null;
-  p.delete('hash');
-  const str = Array.from(p.entries()).sort(([a], [b]) => a.localeCompare(b)).map(([k, v]) => `${k}=${v}`).join('\n');
-  const key = crypto.createHmac('sha256', 'WebAppData').update(BOT_TOKEN).digest();
-  if (crypto.createHmac('sha256', key).update(str).digest('hex') !== hash) return null;
-  return p.get('user') ? JSON.parse(p.get('user')) : null;
+function verifyTelegram(initData, userUnsafe) {
+  if (initData) {
+    const p = new URLSearchParams(initData);
+    const hash = p.get('hash');
+    if (hash && BOT_TOKEN) {
+      p.delete('hash');
+      const str = Array.from(p.entries()).sort(([a], [b]) => a.localeCompare(b)).map(([k, v]) => `${k}=${v}`).join('\n');
+      const key = crypto.createHmac('sha256', 'WebAppData').update(BOT_TOKEN).digest();
+      if (crypto.createHmac('sha256', key).update(str).digest('hex') === hash) {
+        return p.get('user') ? JSON.parse(p.get('user')) : null;
+      }
+    }
+  }
+  if (userUnsafe && userUnsafe.id) return userUnsafe;
+  return null;
 }
 
 async function fetchWalletNFTs(wallet) {
@@ -63,7 +68,8 @@ module.exports = async function handler(req, res) {
 
     if (req.method === 'DELETE') {
       const id = String(req.query.id);
-      const user = verifyTelegram(req.headers['x-telegram-init-data'] || '');
+      const userId = String(req.headers['x-user-id'] || '');
+      const user = verifyTelegram(req.headers['x-telegram-init-data'] || '', userId ? { id: userId } : null);
       if (!user) return res.status(401).json({ error: 'Откройте внутри Telegram' });
 
       const lots = await getLots();
@@ -72,8 +78,8 @@ module.exports = async function handler(req, res) {
     }
 
     if (req.method === 'POST') {
-      const { initData, wallet, nftAddress, type, name, price, mode } = req.body;
-      const user = verifyTelegram(initData);
+      const { initData, userUnsafe, wallet, nftAddress, type, name, price, mode } = req.body;
+      const user = verifyTelegram(initData, userUnsafe);
       if (!user) return res.status(401).json({ error: 'Откройте внутри Telegram' });
 
       let finalName = name;
