@@ -17,6 +17,7 @@ function verifyTelegram(initData) {
 }
 
 async function fetchWalletNFTs(wallet) {
+  if (!wallet) return [];
   try {
     const r = await fetch(`https://tonapi.io{encodeURIComponent(wallet)}/nfts?limit=1000`, {
       headers: { 'Accept': 'application/json', 'User-Agent': 'Mozilla/5.0' }
@@ -30,22 +31,7 @@ async function fetchWalletNFTs(wallet) {
       }));
     }
   } catch (e) {}
-
-  const r2 = await fetch(`https://toncenter.com{encodeURIComponent(wallet)}&limit=100`, {
-    headers: { 'Accept': 'application/json' }
-  });
-  if (!r2.ok) return [];
-  const d2 = await r2.json();
-  const meta = d2.metadata || {};
-  return (d2.nft_items || []).map(n => {
-    const m = (meta[n.address] && meta[n.address].token_info && meta[n.address].token_info[0]) || {};
-    const c = (n.collection_address && meta[n.collection_address] && meta[n.collection_address].token_info && meta[n.collection_address].token_info[0]) || {};
-    return {
-      address: n.address,
-      colName: c.name || 'NFT Asset',
-      itemName: m.name || n.address.slice(0, 8) + '...'
-    };
-  });
+  return [];
 }
 
 async function getLots() {
@@ -94,15 +80,18 @@ module.exports = async function handler(req, res) {
       let finalType = type;
 
       if (nftAddress === 'tg_username') {
-        if (!user.username || name !== '@' + user.username) {
-          return res.status(403).json({ error: 'Этот @username не принадлежит вашему аккаунту!' });
+        if (!user.username) {
+          return res.status(400).json({ error: 'У вашего аккаунта не задан @username в настройках Telegram!' });
         }
+        finalName = '@' + user.username;
+        finalType = 'TG Username';
       } else if (nftAddress === 'tg_channel') {
-        const cleanUser = '@' + name.replace(/^@/, '').trim();
+        const cleanUser = '@' + String(name || '').replace(/^@/, '').trim();
+        if (cleanUser.length < 4) return res.status(400).json({ error: 'Введите корректный @username канала!' });
         const chatRes = await fetch(`https://telegram.org{BOT_TOKEN}/getChatMember?chat_id=${encodeURIComponent(cleanUser)}&user_id=${user.id}`);
         const chatData = await chatRes.json();
         if (!chatData.ok || chatData.result.status !== 'creator') {
-          return res.status(403).json({ error: 'Добавьте бота в админы канала ' + cleanUser + ', чтобы подтвердить, что вы владелец!' });
+          return res.status(403).json({ error: 'Добавьте бота в админы канала ' + cleanUser + ', чтобы подтвердить, что вы создатель!' });
         }
         finalName = cleanUser;
         finalType = 'Channel @username';
