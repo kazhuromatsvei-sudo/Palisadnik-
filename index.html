@@ -8,22 +8,28 @@
   <style>
     *{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,sans-serif;-webkit-tap-highlight-color:transparent}
     body{background:#0f0f14;color:#fff;padding:16px 16px 80px}
-    .header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid rgba(255,255,255,.1)}
+    .header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid rgba(255,255,255,.1)}
     .logo{font-size:18px;font-weight:700}
     .wallet-btn{background:#0098EA;color:#fff;border:none;padding:9px 14px;border-radius:10px;font-weight:600;font-size:13px;cursor:pointer}
     .wallet-btn.connected{background:#28a745}
-    .tabs{display:flex;gap:6px;margin-bottom:16px}
+    .tabs{display:flex;gap:6px;margin-bottom:12px}
     .tab{flex:1;padding:10px 4px;text-align:center;border-radius:10px;background:#1c1c24;font-size:12px;font-weight:600;cursor:pointer;border:none;color:#8e8e93}
     .tab.active{background:#0098EA;color:#fff}
+    .search-bar{display:flex;flex-direction:column;gap:8px;margin-bottom:14px}
+    .chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
+    .chip{background:#1c1c24;border:1px solid rgba(255,255,255,.08);color:#8e8e93;padding:6px 12px;border-radius:20px;font-size:12px;white-space:nowrap;cursor:pointer}
+    .chip.active{background:rgba(0,152,234,.2);color:#0098EA;border-color:#0098EA}
     .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-    .card{background:#1c1c24;border-radius:14px;padding:12px;display:flex;flex-direction:column;justify-content:space-between}
-    .badge{font-size:11px;color:#0098EA;background:rgba(0,152,234,.15);padding:3px 8px;border-radius:6px;width:fit-content;margin-bottom:8px}
-    .title{font-size:15px;font-weight:600;margin-bottom:4px;word-break:break-all}
-    .seller{font-size:11px;color:#636366;margin-bottom:6px}
-    .price{font-size:13px;color:#8e8e93;margin-bottom:12px}
-    .btn{background:#3390ec;color:#fff;border:none;padding:10px;border-radius:8px;font-weight:600;width:100%;cursor:pointer}
+    .card{background:#1c1c24;border-radius:14px;padding:12px;display:flex;flex-direction:column;justify-content:space-between;border:1px solid rgba(255,255,255,.05)}
+    .badge{font-size:10px;color:#0098EA;background:rgba(0,152,234,.15);padding:3px 8px;border-radius:6px;width:fit-content;margin-bottom:8px;font-weight:600}
+    .title{font-size:15px;font-weight:700;margin-bottom:4px;word-break:break-all}
+    .seller{font-size:11px;color:#8e8e93;margin-bottom:6px;text-decoration:underline;cursor:pointer}
+    .price{font-size:14px;color:#fff;font-weight:600;margin-bottom:12px}
+    .btn-row{display:flex;gap:6px}
+    .btn{background:#3390ec;color:#fff;border:none;padding:10px 8px;border-radius:8px;font-weight:600;font-size:13px;width:100%;cursor:pointer}
     .btn:disabled{opacity:.5}
     .btn-del{background:#ff3b30}
+    .btn-sec{background:#2c2c35}
     .form-box{display:none;flex-direction:column;gap:12px}
     .form-box.active{display:flex}
     input,select{background:#1c1c24;border:1px solid rgba(255,255,255,.15);color:#fff;padding:12px;border-radius:10px;font-size:15px;width:100%}
@@ -50,6 +56,15 @@
     <button type="button" class="tab" data-tab="my">Мои</button>
     <button type="button" class="tab" data-tab="sell">+ Продать</button>
   </div>
+  <div id="filter-bar" class="search-bar">
+    <input type="search" id="searchInput" placeholder="🔍 Поиск по @username или названию...">
+    <div class="chips">
+      <button type="button" class="chip active" data-cat="all">Все</button>
+      <button type="button" class="chip" data-cat="username">Ники</button>
+      <button type="button" class="chip" data-cat="channel">Каналы</button>
+      <button type="button" class="chip" data-cat="nft">NFT / Подарки</button>
+    </div>
+  </div>
   <div id="market-section" class="grid"><div class="empty">Загрузка лотов...</div></div>
   <div id="sell-section" class="form-box">
     <div id="nft-status" class="hint">Выберите ваш личный ник, канал или NFT из списка:</div>
@@ -60,25 +75,26 @@
       <option value="swap">Обмен на другой NFT</option>
     </select>
     <input type="number" id="item-price" placeholder="Цена в TON (например, 25)">
-    <div class="fee-note">Комиссия площадки при продаже: 3%</div>
+    <div class="fee-note">Вы получите 97% · Комиссия площадки: 3%</div>
     <button id="addLotBtn" type="button" class="btn">Выставить на витрину</button>
   </div>
   <div id="walletModal" class="modal-bg">
     <div class="modal">
       <div class="modal-title">Привязка TON-кошелька</div>
-      <div class="hint" style="color:#8e8e93;text-align:center">Введите ваш адрес (UQ... или EQ...) для загрузки NFT с кошелька</div>
+      <div class="hint" style="color:#8e8e93;text-align:center">Введите ваш адрес (UQ... или EQ...) для получения выплат и загрузки NFT</div>
       <input type="text" id="walletAddrInput" placeholder="UQ...">
       <button id="saveWalletBtn" type="button" class="btn" style="background:#0098EA">Проверить и подключить</button>
-      <button id="closeModalBtn" type="button" class="btn" style="background:#3a3a45">Закрыть</button>
+      <button id="closeModalBtn" type="button" class="btn btn-sec">Закрыть</button>
     </div>
   </div>
   <div id="payModal" class="modal-bg">
     <div class="modal">
       <div class="modal-title" id="payTitle">Оплата сделки</div>
       <div class="pay-box" id="payDetails"></div>
-      <button id="copyAddrBtn" type="button" class="btn">📋 Скопировать адрес</button>
-      <button id="openAppPayBtn" type="button" class="btn" style="background:#0098EA">Открыть Tonkeeper</button>
-      <button id="closePayBtn" type="button" class="btn" style="background:#3a3a45">Отмена</button>
+      <button id="paySellerBtn" type="button" class="btn" style="background:#28a745">1. Оплатить продавцу (97%)</button>
+      <button id="openAppPayBtn" type="button" class="btn" style="background:#0098EA">2. Оплатить комиссию (3%)</button>
+      <button id="chatSellerBtn" type="button" class="btn btn-sec">💬 Написать продавцу в Telegram</button>
+      <button id="closePayBtn" type="button" class="btn btn-sec">Закрыть</button>
     </div>
   </div>
   <script>
@@ -90,24 +106,22 @@
     const FEE_PERCENT=0.03;
 
     let userWallet=localStorage.getItem('user_ton_wallet')||'';
-    let userNfts=[],currentTab='market',currentPayLink='',lots=[];
+    let userNfts=[],currentTab='market',currentCat='all',sellerPayLink='',feePayLink='',activeSeller='',lots=[];
 
-    function showMsg(t){const e=document.getElementById('toast');e.textContent=t;e.style.display='block';setTimeout(()=>e.style.display='none',4000)}
+    function showMsg(t){const e=document.getElementById('toast');e.textContent=t;e.style.display='block';setTimeout(()=>e.style.display='none',3500)}
     const walletBtn=document.getElementById('walletBtn'),walletModal=document.getElementById('walletModal'),payModal=document.getElementById('payModal');
     const nftSel=document.getElementById('user-nft-select'),chInput=document.getElementById('channel-input');
     walletBtn.onclick=()=>{document.getElementById('walletAddrInput').value=userWallet;walletModal.classList.add('open')};
     document.getElementById('closeModalBtn').onclick=()=>walletModal.classList.remove('open');
     document.getElementById('closePayBtn').onclick=()=>payModal.classList.remove('open');
-    document.getElementById('copyAddrBtn').onclick=()=>{navigator.clipboard.writeText(ADMIN_WALLET);showMsg('Адрес скопирован!')};
-    document.getElementById('openAppPayBtn').onclick=()=>{if(tg)tg.openLink(currentPayLink);else window.open(currentPayLink,'_blank')};
+    document.getElementById('paySellerBtn').onclick=()=>{if(sellerPayLink){if(tg)tg.openLink(sellerPayLink);else window.open(sellerPayLink,'_blank')}else showMsg('Продавец не привязал кошелёк — напишите ему в ЛС!')};
+    document.getElementById('openAppPayBtn').onclick=()=>{if(tg)tg.openLink(feePayLink);else window.open(feePayLink,'_blank')};
+    document.getElementById('chatSellerBtn').onclick=()=>{if(activeSeller&&activeSeller.startsWith('@')){const u='https://t.me window.open(u,'_blank')}else showMsg('У продавца скрыт юзернейм, он получил уведомление от бота!')};
     nftSel.onchange=()=>{chInput.style.display=userNfts[nftSel.value]?.address==='tg_channel'?'block':'none'};
 
     async function fetchUserNFTs(addr){
-      const status=document.getElementById('nft-status');
-      userNfts=[];
-      if(tgUserObj&&tgUserObj.username){
-        userNfts.push({address:'tg_username',type:'Мой TG Username',name:'@'+tgUserObj.username});
-      }
+      const status=document.getElementById('nft-status');userNfts=[];
+      if(tgUserObj&&tgUserObj.username)userNfts.push({address:'tg_username',type:'Мой TG Username',name:'@'+tgUserObj.username});
       userNfts.push({address:'tg_channel',type:'Канал',name:'➕ Ник моего канала (@username)'});
       if(addr){
         try{
@@ -134,15 +148,12 @@
     document.getElementById('saveWalletBtn').onclick=()=>{
       const val=document.getElementById('walletAddrInput').value.trim();
       if(!/^(UQ|EQ)[a-zA-Z0-9_-]{46}$/.test(val)){showMsg('Введите корректный адрес TON (48 символов, UQ... или EQ...)!');return}
-      userWallet=val;localStorage.setItem('user_ton_wallet',val);
-      walletModal.classList.remove('open');
+      userWallet=val;localStorage.setItem('user_ton_wallet',val);walletModal.classList.remove('open');
       walletBtn.textContent=val.slice(0,4)+'...'+val.slice(-4)+' ✓';walletBtn.classList.add('connected');
       showMsg('Кошелёк подключён!');fetchUserNFTs(val);
     };
 
-    if(userWallet){
-      walletBtn.textContent=userWallet.slice(0,4)+'...'+userWallet.slice(-4)+' ✓';walletBtn.classList.add('connected');
-    }
+    if(userWallet){walletBtn.textContent=userWallet.slice(0,4)+'...'+userWallet.slice(-4)+' ✓';walletBtn.classList.add('connected')}
     fetchUserNFTs(userWallet);
 
     async function loadLots(){
@@ -150,74 +161,100 @@
         const r=await fetch('/api/sell?action=lots');
         const data=await r.json();
         if(r.ok&&Array.isArray(data)){lots=data;renderLots()}
-        else{showMsg(data.error||'Ошибка загрузки лотов')}
       }catch(e){showMsg('Ошибка сети: '+e.message)}
     }
 
     async function deleteLot(id){
       try{
-        const r=await fetch(`/api/sell?id=${encodeURIComponent(id)}`,{
-          method:'DELETE',
-          headers:{'x-telegram-init-data':tg?tg.initData:'','x-user-id':USER_ID}
-        });
+        const r=await fetch(`/api/sell?id=${encodeURIComponent(id)}`,{method:'DELETE',headers:{'x-telegram-init-data':tg?tg.initData:'','x-user-id':USER_ID}});
         const data=await r.json();
         if(r.ok&&data.success){showMsg('Лот снят с продажи!');await loadLots()}
-        else{showMsg(data.error||'Ошибка удаления')}
+        else showMsg(data.error||'Ошибка удаления');
       }catch(e){showMsg('Сбой: '+e.message)}
+    }
+
+    async function editPrice(item){
+      const val=prompt(`Новая цена в TON для ${item.name}:`,item.price);
+      if(!val)return;
+      const r=await fetch('/api/sell',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg?tg.initData:'',userUnsafe:tgUserObj,id:item.id,price:val})});
+      const data=await r.json();
+      if(r.ok&&data.success){showMsg('Цена обновлена!');await loadLots()}
+      else showMsg(data.error||'Ошибка изменения цены');
+    }
+    function notifySeller(lotId,actionType){
+      fetch('/api/sell?action=notify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg?tg.initData:'',userUnsafe:tgUserObj,lotId,actionType})}).catch(()=>{});
     }
 
     document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{
       document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));t.classList.add('active');
-      const m=document.getElementById('market-section'),s=document.getElementById('sell-section');
-      if(t.dataset.tab==='sell'){m.style.display='none';s.classList.add('active')}
-      else{currentTab=t.dataset.tab;s.classList.remove('active');m.style.display='grid';renderLots()}
+      const m=document.getElementById('market-section'),s=document.getElementById('sell-section'),fb=document.getElementById('filter-bar');
+      if(t.dataset.tab==='sell'){m.style.display='none';fb.style.display='none';s.classList.add('active')}
+      else{currentTab=t.dataset.tab;s.classList.remove('active');fb.style.display='flex';m.style.display='grid';renderLots()}
     });
 
+    document.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{
+      document.querySelectorAll('.chip').forEach(x=>x.classList.remove('active'));c.classList.add('active');
+      currentCat=c.dataset.cat;renderLots();
+    });
+    document.getElementById('searchInput').oninput=()=>renderLots();
+
     document.getElementById('addLotBtn').onclick=async()=>{
-      const chosen=userNfts[nftSel.value];
-      if(!chosen)return;
+      const chosen=userNfts[nftSel.value];if(!chosen)return;
       if(chosen.address!=='tg_username'&&chosen.address!=='tg_channel'&&!userWallet){walletModal.classList.add('open');return}
       const itemName=chosen.address==='tg_channel'?chInput.value.trim():chosen.name;
       if(chosen.address==='tg_channel'&&!itemName){showMsg('Введите @username вашего канала!');return}
       const mode=document.getElementById('item-mode').value,price=parseFloat(document.getElementById('item-price').value)||0;
       if(mode==='market'&&price<=0){showMsg('Укажите цену в TON больше 0!');return}
-      const btn=document.getElementById('addLotBtn');btn.textContent='Проверка прав через бота...';btn.disabled=true;
+      const btn=document.getElementById('addLotBtn');btn.textContent='Проверка прав...';btn.disabled=true;
       try{
-        const r=await fetch('/api/sell',{
-          method:'POST',
-          headers:{'Content-Type':'application/json'},
-          body:JSON.stringify({initData:tg?tg.initData:'',userUnsafe:tgUserObj,wallet:userWallet,nftAddress:chosen.address,type:chosen.type,name:itemName,price,mode})
-        });
+        const r=await fetch('/api/sell',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg?tg.initData:'',userUnsafe:tgUserObj,wallet:userWallet,nftAddress:chosen.address,type:chosen.type,name:itemName,price,mode})});
         const resData=await r.json();
         if(r.ok&&resData.success){
           document.getElementById('item-price').value='';chInput.value='';showMsg('Лот проверен и выставлен!');
           await loadLots();document.querySelector(`[data-tab="${mode}"]`).click();
-        }else{showMsg(resData.error||'Ошибка публикации')}
+        }else showMsg(resData.error||'Ошибка публикации');
       }catch(e){showMsg('Сбой сети: '+e.message)}
       btn.textContent='Выставить на витрину';btn.disabled=false;
     };
 
     function openPayment(item){
-      const fee=Number((item.price*FEE_PERCENT).toFixed(4)),nano=Math.round(fee*1e9),c=`Fee 3% for ${item.name}`;
-      currentPayLink=`https://tonkeeper.com{ADMIN_WALLET}?amount=${nano}&text=${encodeURIComponent(c)}`;
+      notifySeller(item.id,'buy');
+      activeSeller=item.seller_name||'';
+      const fee=Number((item.price*FEE_PERCENT).toFixed(4)),sellerSum=Number((item.price-fee).toFixed(4));
+      feePayLink=`https://tonkeeper.com{ADMIN_WALLET}?amount=${Math.round(fee*1e9)}&text=${encodeURIComponent('Fee 3% for '+item.name)}`;
+      sellerPayLink=item.seller_wallet?`https://tonkeeper.com{item.seller_wallet}?amount=${Math.round(sellerSum*1e9)}&text=${encodeURIComponent('Buy '+item.name+' on Palisadnik')}`:'';
       document.getElementById('payTitle').textContent=`Покупка ${item.name}`;
-      document.getElementById('payDetails').innerHTML=`<b>Продавец:</b> ${item.seller_name||'Аноним'}<br><b>Комиссия (3%):</b> ${fee} TON<br><b>Адрес для перевода:</b><br>${ADMIN_WALLET}<br><b>Комментарий:</b> ${c}`;
+      document.getElementById('payDetails').innerHTML=`<b>Продавец:</b> ${activeSeller||'Аноним'}<br><b>Сумма продавцу (97%):</b> ${sellerSum} TON<br><b>Комиссия площадки (3%):</b> ${fee} TON<br><span style="color:#8e8e93;font-size:12px">Продавец получил уведомление от бота о вашей заявке.</span>`;
       payModal.classList.add('open');
     }
 
     function renderLots(){
       const c=document.getElementById('market-section');c.innerHTML='';
-      const list=currentTab==='my'?lots.filter(l=>l.owner_id===USER_ID):lots.filter(l=>l.mode===currentTab);
-      if(!list.length){c.innerHTML=`<div class="empty">${currentTab==='my'?'Вы ещё не выставили ни одного лота.':'Пока нет лотов в этом разделе.'}</div>`;return}
+      const q=document.getElementById('searchInput').value.trim().toLowerCase();
+      let list=currentTab==='my'?lots.filter(l=>l.owner_id===USER_ID):lots.filter(l=>l.mode===currentTab);
+      if(currentCat==='username')list=list.filter(l=>l.type.toLowerCase().includes('username')&&!l.type.toLowerCase().includes('channel'));
+      else if(currentCat==='channel')list=list.filter(l=>l.type.toLowerCase().includes('channel'));
+      else if(currentCat==='nft')list=list.filter(l=>!l.type.toLowerCase().includes('username')&&!l.type.toLowerCase().includes('channel'));
+      if(q)list=list.filter(l=>l.name.toLowerCase().includes(q)||(l.seller_name||'').toLowerCase().includes(q));
+      if(!list.length){c.innerHTML=`<div class="empty">${currentTab==='my'?'Вы ещё не выставили ни одного лота.':'Ничего не найдено.'}</div>`;return}
       list.forEach(item=>{
         const isMine=item.owner_id===USER_ID;
         const d=document.createElement('div');d.className='card';
-        d.innerHTML=`<div><div class="badge">${item.type}</div><div class="title">${item.name}</div><div class="seller">${item.seller_name||''}</div><div class="price">${item.mode==='swap'?'Обмен на другой NFT':'Цена: '+item.price+' TON'}</div></div><button type="button" class="btn ${isMine?'btn-del':''}">${isMine?'Снять с продажи':(item.mode==='swap'?'Предложить обмен':'Купить')}</button>`;
-        d.querySelector('button').onclick=()=>{
-          if(isMine){deleteLot(item.id);return}
-          if(!userWallet){walletModal.classList.add('open');return}
-          if(item.mode==='swap')showMsg(`Напишите продавцу ${item.seller_name} для обмена!`);else openPayment(item);
-        };
+        d.innerHTML=`<div><div class="badge">${item.type}</div><div class="title">${item.name}</div><div class="seller">${item.seller_name||''}</div><div class="price">${item.mode==='swap'?'🔄 Обмен на NFT':item.price+' TON'}</div></div>`
+          +(isMine?`<div class="btn-row"><button type="button" class="btn btn-sec edit-btn">Цена</button><button type="button" class="btn btn-del del-btn">Снять</button></div>`
+                  :`<button type="button" class="btn act-btn">${item.mode==='swap'?'Обменять':'Купить'}</button>`);
+        if(isMine){
+          d.querySelector('.edit-btn').onclick=()=>editPrice(item);
+          d.querySelector('.del-btn').onclick=()=>deleteLot(item.id);
+        }else{
+          d.querySelector('.act-btn').onclick=()=>{
+            if(item.mode==='swap'){
+              notifySeller(item.id,'swap');
+              if(item.seller_name&&item.seller_name.startsWith('@')){const u='https://t.me window.open(u,'_blank')}
+              else showMsg('Уведомление об обмене отправлено продавцу!');
+            }else openPayment(item);
+          };
+        }
         c.appendChild(d);
       });
     }
