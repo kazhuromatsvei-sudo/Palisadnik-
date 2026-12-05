@@ -25,12 +25,19 @@ module.exports = async function handler(req, res) {
   try {
     if (!SB_KEY) return res.status(500).json({ error: 'Добавьте переменную SB_KEY в настройки Vercel' });
 
-    if (req.method === 'GET' && req.query.action === 'lots') {
-      const r = await fetch(`${SB_URL}?select=*&order=id.desc`, { headers: sbHeaders });
+        if (req.method === 'GET' && req.query.action === 'lots') {
+      const r = await fetch(`${SB_URL}?select=*&order=id.desc`, {
+        headers: { 'apikey': SB_KEY }
+      });
       const text = await r.text();
-      if (!r.ok) return res.status(r.status).json({ error: `Ошибка Supabase (${r.status}): ${text.slice(0, 100)}` });
+      if (!r.ok) {
+        const srv = r.headers.get('server') || '';
+        const ct = r.headers.get('content-type') || '';
+        return res.status(r.status).json({ error: `406 от [${srv}] (${ct}): ${text.slice(0, 80)}` });
+      }
       return res.status(200).json(JSON.parse(text));
     }
+
 
     if (req.method === 'DELETE') {
       const id = req.query.id;
