@@ -1,7 +1,7 @@
 const crypto = require('crypto');
 
 const SB_URL = 'https://supabase.co';
-const SB_KEY = 'sb_publishable_D4Iz9iaYzbkp84HQRLvuvg_TcLLVQ_C';
+const SB_KEY = sb_publishable_D4Iz9iaYzbkp84HQRLvuvg_TcLLVQ_C;
 
 const sbHeaders = {
   'apikey': SB_KEY,
