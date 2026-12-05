@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
   <title>Palisadnik</title>
-  <script>document.write(String.fromCharCode(60)+'script src="https://telegram.org"'+String.fromCharCode(62,60)+'/script'+String.fromCharCode(62))</script>
+  <script src="https://telegram.org"></script>
   <style>
     *{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,sans-serif}
     body{background:#0f0f14;color:#fff;padding:16px 16px 80px}
@@ -39,7 +39,7 @@
     <button class="tab" data-t="sell">+ Продать</button>
   </div>
   <div id="fBar">
-    <input id="qIn" placeholder="🔍 Поиск по @username..." style="margin-bottom:8px">
+    <input id="qIn" placeholder="🔍 Поиск по нику..." style="margin-bottom:8px">
     <div class="chips">
       <button class="chip on" data-c="all">Все</button>
       <button class="chip" data-c="user">Ники</button>
@@ -50,13 +50,13 @@
   <div id="grid" class="grid"></div>
   <div id="sell" class="box">
     <select id="nSel"></select>
-    <input id="chIn" placeholder="Введите @username вашего канала" style="display:none">
+    <input id="chIn" placeholder="Ник канала" style="display:none">
     <select id="mSel"><option value="market">Продажа за TON</option><option value="swap">Обмен на NFT</option></select>
-    <input type="number" id="pIn" placeholder="Цена в TON (например, 25)">
+    <input type="number" id="pIn" placeholder="Цена в TON">
     <button id="addBtn" class="btn">Выставить на витрину</button>
   </div>
-  <div id="wMod" class="mbg"><div class="mod"><b>Привязка TON-кошелька</b><input id="wIn" placeholder="UQ... или EQ..."><button id="wSave" class="btn">Подключить</button><button onclick="wMod.classList.remove('on')" class="btn sec">Закрыть</button></div></div>
-  <div id="pMod" class="mbg"><div class="mod"><b id="pTtl">Оплата</b><div id="pTxt" style="font-size:13px;line-height:1.5"></div><button id="pSlr" class="btn" style="background:#28a745">1. Оплатить продавцу (97%)</button><button id="pFee" class="btn">2. Оплатить комиссию (3%)</button><button id="pMsg" class="btn sec">💬 Написать продавцу</button><button onclick="pMod.classList.remove('on')" class="btn sec">Закрыть</button></div></div>
+  <div id="wMod" class="mbg"><div class="mod"><b>TON-кошелёк</b><input id="wIn" placeholder="UQ..."><button id="wSave" class="btn">Подключить</button><button onclick="wMod.classList.remove('on')" class="btn sec">Закрыть</button></div></div>
+  <div id="pMod" class="mbg"><div class="mod"><b id="pTtl">Оплата</b><div id="pTxt" style="font-size:13px"></div><button id="pSlr" class="btn" style="background:#28a745">1. Продавцу (97%)</button><button id="pFee" class="btn">2. Комиссия (3%)</button><button id="pMsg" class="btn sec">Написать продавцу</button><button onclick="pMod.classList.remove('on')" class="btn sec">Закрыть</button></div></div>
   <script>
     const tg=window.Telegram&&window.Telegram.WebApp?window.Telegram.WebApp:null;if(tg){tg.ready();tg.expand()}
     const uObj=tg&&tg.initDataUnsafe?tg.initDataUnsafe.user:null,UID=uObj?String(uObj.id):'guest',ADM="UQBNyMPm7vkIo8DmURWX1j09xSdevmQp5q4MAxMEY8dg-y3S";
@@ -64,31 +64,31 @@
     let wal=localStorage.getItem('user_ton_wallet')||'',nfts=[],tab='market',cat='all',lots=[],lSlr='',lFee='',aSlr='';
     const msg=t=>{toast.textContent=t;toast.style.display='block';setTimeout(()=>toast.style.display='none',3500)};
     wBtn.onclick=()=>{wIn.value=wal;wMod.classList.add('on')};
-    pSlr.onclick=()=>lSlr?window.open(lSlr,'_blank'):msg('Продавец не указал кошелёк');
+    pSlr.onclick=()=>lSlr?window.open(lSlr,'_blank'):msg('Нет кошелька продавца');
     pFee.onclick=()=>window.open(lFee,'_blank');
-    pMsg.onclick=()=>aSlr.startsWith('@')?window.open(TM+aSlr.slice(1),'_blank'):msg('Продавец получил уведомление от бота!');
+    pMsg.onclick=()=>aSlr.startsWith('@')?window.open(TM+aSlr.slice(1),'_blank'):msg('Уведомление отправлено');
     nSel.onchange=()=>chIn.style.display=nfts[nSel.value]?.a==='tg_channel'?'block':'none';
     async function loadNfts(a){
       nfts=[];if(uObj&&uObj.username)nfts.push({a:'tg_username',t:'TG Username',n:'@'+uObj.username});
-      nfts.push({a:'tg_channel',t:'Канал',n:'➕ Ник моего канала (@username)'});
+      nfts.push({a:'tg_channel',t:'Канал',n:'+ Ник моего канала'});
       if(a)try{const r=await fetch('/api/sell?action=nfts&wallet='+a),d=await r.json();if(r.ok)(d.nft_items||[]).forEach(x=>nfts.push({a:x.address,t:x.colName||'NFT',n:x.itemName||'NFT'}))}catch(e){}
       nSel.innerHTML='';nfts.forEach((x,i)=>{const o=el('option','',x.t+': '+x.n);o.value=i;nSel.appendChild(o)});
       chIn.style.display=nfts[0]?.a==='tg_channel'?'block':'none';
     }
-    wSave.onclick=()=>{const v=wIn.value.trim();if(!/^(UQ|EQ)[a-zA-Z0-9_-]{46}$/.test(v))return msg('Неверный адрес TON');wal=v;localStorage.setItem('user_ton_wallet',v);wMod.classList.remove('on');wBtn.textContent=v.slice(0,4)+'...'+v.slice(-4)+' ✓';wBtn.classList.add('ok');loadNfts(v)};
-    if(wal){wBtn.textContent=wal.slice(0,4)+'...'+wal.slice(-4)+' ✓';wBtn.classList.add('ok')}loadNfts(wal);
+    wSave.onclick=()=>{const v=wIn.value.trim();if(!/^(UQ|EQ)[a-zA-Z0-9_-]{46}$/.test(v))return msg('Неверный адрес');wal=v;localStorage.setItem('user_ton_wallet',v);wMod.classList.remove('on');wBtn.textContent=v.slice(0,4)+'...'+v.slice(-4);wBtn.classList.add('ok');loadNfts(v)};
+    if(wal){wBtn.textContent=wal.slice(0,4)+'...'+wal.slice(-4);wBtn.classList.add('ok')}loadNfts(wal);
     async function loadLots(){const r=await fetch('/api/sell?action=lots');if(r.ok){lots=await r.json();render()}}
-    async function delLot(id){const r=await fetch('/api/sell?id='+id,{method:'DELETE',headers:{'x-telegram-init-data':tg?tg.initData:'','x-user-id':UID}});if(r.ok){msg('Снято!');loadLots()}}
-    async function edPrc(it){const v=prompt('Новая цена TON:',it.price);if(!v)return;const r=await fetch('/api/sell',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg?tg.initData:'',userUnsafe:uObj,id:it.id,price:v})});if(r.ok){msg('Обновлено!');loadLots()}}
+    async function delLot(id){const r=await fetch('/api/sell?id='+id,{method:'DELETE',headers:{'x-telegram-init-data':tg?tg.initData:'','x-user-id':UID}});if(r.ok){msg('Снято');loadLots()}}
+    async function edPrc(it){const v=prompt('Новая цена:',it.price);if(!v)return;const r=await fetch('/api/sell',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg?tg.initData:'',userUnsafe:uObj,id:it.id,price:v})});if(r.ok){msg('Обновлено');loadLots()}}
     const notify=(id,t)=>fetch('/api/sell?action=notify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg?tg.initData:'',userUnsafe:uObj,lotId:id,actionType:t})}).catch(()=>{});
     document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));b.classList.add('on');if(b.dataset.t==='sell'){grid.style.display='none';fBar.style.display='none';sell.classList.add('on')}else{tab=b.dataset.t;sell.classList.remove('on');fBar.style.display='block';grid.style.display='grid';render()}});
     document.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{document.querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));b.classList.add('on');cat=b.dataset.c;render()});
     qIn.oninput=render;
     addBtn.onclick=async()=>{
       const c=nfts[nSel.value],nm=c.a==='tg_channel'?chIn.value.trim():c.n,pr=parseFloat(pIn.value)||0;
-      if(c.a==='tg_channel'&&!nm)return msg('Введите @username канала');if(mSel.value==='market'&&pr<=0)return msg('Цена > 0');
+      if(c.a==='tg_channel'&&!nm)return msg('Введите ник канала');if(mSel.value==='market'&&pr<=0)return msg('Цена > 0');
       addBtn.disabled=true;const r=await fetch('/api/sell',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg?tg.initData:'',userUnsafe:uObj,wallet:wal,nftAddress:c.a,type:c.t,name:nm,price:pr,mode:mSel.value})});
-      const d=await r.json();addBtn.disabled=false;if(r.ok&&d.success){pIn.value='';chIn.value='';msg('Выставлено!');await loadLots();document.querySelector('[data-t="'+mSel.value+'"]').click()}else msg(d.error||'Ошибка');
+      const d=await r.json();addBtn.disabled=false;if(r.ok&&d.success){pIn.value='';chIn.value='';msg('Выставлено');await loadLots();document.querySelector('[data-t="'+mSel.value+'"]').click()}else msg(d.error||'Ошибка');
     };
     function render(){
       grid.innerHTML='';const q=qIn.value.trim().toLowerCase();
@@ -100,29 +100,10 @@
       if(!l.length){const e=el('div','','Пока пусто');e.style.cssText='grid-column:1/-1;text-align:center;color:#8e8e93;padding:24px';grid.appendChild(e);return}
       l.forEach(it=>{
         const m=it.owner_id===UID,d=el('div','card'),top=el('div');
-        top.append(el('div','badge',it.type),el('div','ttl',it.name),el('div','slr',it.seller_name||''),el('div','prc',it.mode==='swap'?'🔄 Обмен':it.price+' TON'));
+        top.append(el('div','badge',it.type),el('div','ttl',it.name),el('div','slr',it.seller_name||''),el('div','prc',it.mode==='swap'?'Обмен':it.price+' TON'));
         d.appendChild(top);
-        if(m){
-          const row=el('div','row'),eb=el('button','btn sec','Цена'),db=el('button','btn del','Снять');
-          eb.onclick=()=>edPrc(it);db.onclick=()=>delLot(it.id);row.append(eb,db);d.appendChild(row);
-        }else{
-          const ab=el('button','btn',it.mode==='swap'?'Обменять':'Купить');
-          ab.onclick=()=>{
-            if(it.mode==='swap'){
-              notify(it.id,'swap');
-              if((it.seller_name||'').startsWith('@'))window.open(TM+it.seller_name.slice(1),'_blank');
-            }else{
-              notify(it.id,'buy');aSlr=it.seller_name||'';
-              const f=+(it.price*.03).toFixed(4),s=+(it.price-f).toFixed(4);
-              lFee=TK+ADM+'?amount='+Math.round(f*1e9)+'&text=Fee';
-              lSlr=it.seller_wallet?TK+it.seller_wallet+'?amount='+Math.round(s*1e9)+'&text=Buy':'';
-              pTtl.textContent='Покупка '+it.name;
-              pTxt.textContent='Продавец: '+aSlr+' · Продавцу: '+s+' TON · Комиссия: '+f+' TON';
-              pMod.classList.add('on');
-            }
-          };
-          d.appendChild(ab);
-        }
+        if(m){const r=el('div','row'),eb=el('button','btn sec','Цена'),db=el('button','btn del','Снять');eb.onclick=()=>edPrc(it);db.onclick=()=>delLot(it.id);r.append(eb,db);d.appendChild(r)}
+        else{const ab=el('button','btn',it.mode==='swap'?'Обменять':'Купить');ab.onclick=()=>{if(it.mode==='swap'){notify(it.id,'swap');if((it.seller_name||'').startsWith('@'))window.open(TM+it.seller_name.slice(1),'_blank')}else{notify(it.id,'buy');aSlr=it.seller_name||'';const f=+(it.price*.03).toFixed(4),s=+(it.price-f).toFixed(4);lFee=TK+ADM+'?amount='+Math.round(f*1e9)+'&text=Fee';lSlr=it.seller_wallet?TK+it.seller_wallet+'?amount='+Math.round(s*1e9)+'&text=Buy':'';pTtl.textContent=it.name;pTxt.textContent='Продавец: '+aSlr+' | Продавцу: '+s+' TON | Комиссия: '+f+' TON';pMod.classList.add('on')}};d.appendChild(ab)}
         grid.appendChild(d);
       });
     }
