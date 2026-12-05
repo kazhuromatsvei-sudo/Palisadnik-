@@ -1,13 +1,12 @@
 const crypto = require('crypto');
 
 const SB_URL = 'https://supabase.co';
-const SB_KEY = 'sb_publishable_D4Iz9iaYzbkp84HQRLvuvg_TcLLVQ_C';
+const SB_KEY = (process.env.SB_KEY || '').trim();
 
 const sbHeaders = {
   'apikey': SB_KEY,
+  'Authorization': `Bearer ${SB_KEY}`,
   'Accept': 'application/json',
-  'Accept-Profile': 'public',
-  'Content-Profile': 'public',
   'Content-Type': 'application/json'
 };
 
@@ -25,6 +24,8 @@ function verifyTelegram(initData) {
 
 module.exports = async function handler(req, res) {
   try {
+    if (!SB_KEY) return res.status(500).json({ error: 'Добавьте переменную SB_KEY в настройки Vercel' });
+
     if (req.method === 'GET' && req.query.action === 'lots') {
       const r = await fetch(`${SB_URL}?select=*&order=id.desc`, { headers: sbHeaders });
       const text = await r.text();
