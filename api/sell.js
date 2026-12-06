@@ -114,6 +114,10 @@ module.exports = async function handler(req, res) {
 
       const prevBidderId = lot.top_bidder_id;
       const bidderTag = bidder.username ? '@' + bidder.username : (bidder.first_name || 'Участник');
+      const nowTime = new Date().toLocaleTimeString('ru-RU', { timeZone: 'Europe/Minsk', hour: '2-digit', minute: '2-digit' });
+
+      if (!Array.isArray(lot.bids)) lot.bids = [];
+      lot.bids.unshift({ user: bidderTag, amount: bidVal, time: nowTime });
       lot.price = bidVal;
       lot.top_bidder_id = String(bidder.id);
       lot.top_bidder_name = bidderTag;
@@ -180,7 +184,7 @@ module.exports = async function handler(req, res) {
         return res.status(400).json({ error: 'Этот лот уже выставлен!' });
       }
       lots.unshift({
-        id: Date.now(), type: finalType, name: finalName, price, mode,
+        id: Date.now(), type: finalType, name: finalName, price, mode, bids: [],
         seller_wallet: wallet || '', owner_id: String(user.id),
         seller_name: user.username ? '@' + user.username : (user.first_name || 'Продавец')
       });
