@@ -20,13 +20,15 @@
     .badge.auc{color:#ff9f0a;background:rgba(255,159,10,.15)}
     .ttl{font-size:15px;font-weight:700;word-break:break-all}
     .slr{font-size:11px;color:#8e8e93;margin:4px 0}
+    .hist-link{font-size:11px;color:#0098EA;margin-bottom:6px;cursor:pointer;text-decoration:underline}
     .prc{font-size:14px;font-weight:600;margin-bottom:10px}
     .btn{background:#3390ec;color:#fff;border:0;padding:9px 6px;border-radius:8px;font-weight:600;width:100%;font-size:12px}
     .del{background:#ff3b30}.sec{background:#2c2c35}.org{background:#ff9f0a;color:#000}
     .box{display:none;flex-direction:column;gap:10px}.box.on{display:flex}
     input,select{background:#1c1c24;border:1px solid rgba(255,255,255,.15);color:#fff;padding:11px;border-radius:10px;font-size:15px;width:100%}
     .mbg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.85);align-items:flex-end;z-index:99}.mbg.on{display:flex}
-    .mod{background:#1c1c24;width:100%;border-radius:20px 20px 0 0;padding:18px;display:flex;flex-direction:column;gap:10px}
+    .mod{background:#1c1c24;width:100%;border-radius:20px 20px 0 0;padding:18px;display:flex;flex-direction:column;gap:10px;max-height:75vh;overflow-y:auto}
+    .bid-row{display:flex;justify-content:space-between;padding:8px 10px;background:#2c2c35;border-radius:8px;font-size:13px}
     .toast{position:fixed;top:14px;left:14px;right:14px;background:#2c2c35;padding:12px;border-radius:10px;text-align:center;border:1px solid #0098EA;display:none;z-index:100}
   </style>
 </head>
@@ -69,6 +71,7 @@
     <button id="addBtn" class="btn">Выставить на витрину</button>
   </div>
   <div id="pMod" class="mbg"><div class="mod"><b id="pTtl">Оплата</b><div id="pTxt" style="font-size:13px;line-height:1.5"></div><button id="pSlr" class="btn" style="background:#28a745">1. Оплатить продавцу (97%)</button><button id="pFee" class="btn">2. Оплатить комиссию (3%)</button><button id="pMsg" class="btn sec">💬 Написать продавцу</button><button onclick="pMod.classList.remove('on')" class="btn sec">Закрыть</button></div></div>
+  <div id="bMod" class="mbg"><div class="mod"><b id="bTtl">История ставок</b><div id="bList" style="display:flex;flex-direction:column;gap:6px"></div><button onclick="bMod.classList.remove('on')" class="btn sec">Закрыть</button></div></div>
   <script>
     function addJs(src,cb){const s=document.createElement('script');s.src=src;s.onload=cb;document.head.appendChild(s)}
     const ADM="UQBNyMPm7vkIo8DmURWX1j09xSdevmQp5q4MAxMEY8dg-y3S";
@@ -109,6 +112,18 @@
     async function endAuc(it){if(!confirm('Завершить аукцион и зафиксировать победителя '+it.top_bidder_name+' за '+it.price+' TON?'))return;const r=await fetch('/api/sell?action=finish-auction',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg?tg.initData:'',userUnsafe:uObj,lotId:it.id})});const d=await r.json();if(r.ok&&d.success){msg('Аукцион завершён!');loadLots()}else msg(d.error||'Ошибка')}
     const notify=(id,t)=>fetch('/api/sell?action=notify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg?tg.initData:'',userUnsafe:uObj,lotId:id,actionType:t})}).catch(()=>{});
 
+    function showBids(it){
+      bTtl.textContent='Ставки на '+it.name;bList.innerHTML='';
+      const arr=Array.isArray(it.bids)?it.bids:[];
+      if(!arr.length)bList.appendChild(el('div','','Пока ставок не было'));
+      else arr.forEach((b,i)=>{
+        const row=el('div','bid-row');
+        row.append(el('span','',(i===0?'👑 ':'')+b.user+' ('+(b.time||'')+')'),el('b','',b.amount+' TON'));
+        bList.appendChild(row);
+      });
+      bMod.classList.add('on');
+    }
+
     document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));b.classList.add('on');if(b.dataset.t==='sell'){grid.style.display='none';fBar.style.display='none';sell.classList.add('on')}else{tab=b.dataset.t;sell.classList.remove('on');fBar.style.display='block';grid.style.display='grid';render()}});
     document.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{document.querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));b.classList.add('on');cat=b.dataset.c;render()});
     qIn.oninput=render;sortSel.onchange=render;
@@ -142,7 +157,9 @@
         const bdg=el('div',isAuc?'badge auc':'badge',isAuc?(it.closed?'Аукцион завершён':'🔥 Аукцион'):it.type);
         const sub=isAuc?(it.top_bidder_name?'Лидер: '+it.top_bidder_name:'Ставок пока нет'):(it.seller_name||'');
         const prc=it.mode==='swap'?'🔄 Обмен':(isAuc?'Ставка: '+it.price+' TON':it.price+' TON');
-        top.append(bdg,el('div','ttl',it.name),el('div','slr',sub),el('div','prc',prc));d.appendChild(top);
+        top.append(bdg,el('div','ttl',it.name),el('div','slr',sub));
+        if(isAuc){const cnt=Array.isArray(it.bids)?it.bids.length:0;const hl=el('div','hist-link','📊 История ставок ('+cnt+')');hl.onclick=()=>showBids(it);top.appendChild(hl)}
+        top.appendChild(el('div','prc',prc));d.appendChild(top);
         if(m){
           const r=el('div','row');
           if(isAuc&&!it.closed&&it.top_bidder_id){const fb=el('button','btn org','Завершить');fb.onclick=()=>endAuc(it);r.appendChild(fb)}
