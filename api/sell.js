@@ -297,14 +297,18 @@ module.exports = async function handler(req, res) {
         if (!user.username) return res.status(400).json({ error: 'В профиле Telegram не задан @username!' });
         finalName = '@' + user.username;
         finalType = 'TG Username';
-      } else if (nftAddress === 'tg_channel') {
+        } else if (nftAddress === 'tg_channel') {
         if (!BOT_TOKEN) return res.status(500).json({ error: 'BOT_TOKEN пустой' });
         const cleanUser = '@' + String(name || '').replace(/^@/, '').trim();
         if (!/^@[a-zA-Z0-9_]{4,32}$/.test(cleanUser)) return res.status(400).json({ error: 'Некорректный @username канала' });
-        const chatRes = await fetch(TG_API + 'getChatMember?chat_id=' + encodeURIComponent(cleanUser) + '&user_id=' + user.id);
-        const chatData = await chatRes.json();
-        if (!chatData.ok || chatData.result.status !== 'creator') {
-          return res.status(403).json({ error: 'Добавьте бота в админы канала ' + cleanUser + ', чтобы подтвердить права!' });
+        try {
+          const chatRes = await fetch(TG_API + 'getChatMember?chat_id=' + encodeURIComponent(cleanUser) + '&user_id=' + user.id);
+          const chatData = await chatRes.json();
+          if (!chatData.ok || (chatData.result && chatData.result.status !== 'creator')) {
+            return res.status(403).json({ error: 'Добавьте бота в админы канала ' + cleanUser + ', чтобы подтвердить права!' });
+          }
+        } catch (err) {
+          return res.status(403).json({ error: 'Не удалось проверить канал ' + cleanUser + '. Убедитесь, что бот добавлен в админы!' });
         }
         finalName = cleanUser;
         finalType = 'Channel @username';
@@ -319,8 +323,8 @@ module.exports = async function handler(req, res) {
       if (!(await acquireLock())) return res.status(503).json({ error: 'Сервер занят, повторите' });
       try {
         const lots = await getLots(true);
-        if (lots.some(l => l.name.toLowerCase() === finalName.toLowerCase() && !l.closed)) {
-          return res.status(400).json({ error: 'Этот актив уже выставлен на витрину!' });
+        if (lots.some(l => l && l.name && l.name.toLowerCase() === finalName.toLowerCase() && !l.closed)) {
+          return res.status(400).json({ error: 'Этот актив уже выставлен! Сначала снимите его с витрины.' });
         }
         const hrs = [6, 12, 24, 48].includes(Number(durationHours)) ? Number(durationHours) : 24;
         lots.unshift({
@@ -338,6 +342,6 @@ module.exports = async function handler(req, res) {
     }
     return res.status(405).json({ error: 'Method not allowed' });
   } catch (e) {
-    return res.status(500).json({ error: 'Внутренняя ошибка сервера' });
+    return res.status(500).json({ error: 'Ошибка: ' + (e.message || 'сбой сервера') });
   }
 };
