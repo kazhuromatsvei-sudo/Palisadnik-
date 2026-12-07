@@ -3,9 +3,8 @@ const crypto = require('crypto');
 const KV_URL = (process.env.STORAGE_REST_API_URL || process.env.KV_REST_API_URL || '').trim();
 const KV_TOKEN = (process.env.STORAGE_REST_API_TOKEN || process.env.KV_REST_API_TOKEN || '').trim();
 const BOT_TOKEN = (process.env.BOT_TOKEN || '').replace(/[^\x21-\x7E]/g, '');
-const TG_API = 'https://telegram.org' + BOT_TOKEN + '/';
-const TON_API = 'https://tonapi.io';
-
+const TG_API = ['https:', '', 'api.telegram.org', 'bot' + BOT_TOKEN, ''].join('/');
+const TON_API = ['https:', '', 'tonapi.io', 'v2', 'accounts', ''].join('/');
 const CACHE_TTL_MS = 3000;
 let lotsCache = { data: null, ts: 0 };
 
