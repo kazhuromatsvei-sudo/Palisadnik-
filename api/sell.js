@@ -104,11 +104,16 @@ async function saveLots(lots) {
 
 async function acquireLock() {
   for (let i = 0; i < 8; i++) {
-    const r = await fetch(KV_URL + '/set/palisadnik_lock/1?NX=true&PX=2000', {
+    const r = await fetch(KV_URL + '/incr/palisadnik_lock', {
       headers: { Authorization: 'Bearer ' + KV_TOKEN }
     });
     const d = await r.json();
-    if (d.result === 'OK') return true;
+    if (d.result === 1) {
+      fetch(KV_URL + '/expire/palisadnik_lock/3', {
+        headers: { Authorization: 'Bearer ' + KV_TOKEN }
+      }).catch(() => {});
+      return true;
+    }
     await new Promise(res => setTimeout(res, 120));
   }
   return false;
