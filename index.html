@@ -55,6 +55,16 @@
     @keyframes slideUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
     .bid-row{display:flex;justify-content:space-between;padding:11px 14px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);border-radius:13px;font-size:13px}
     .toast{position:fixed;top:16px;left:16px;right:16px;background:rgba(18,24,38,.95);backdrop-filter:blur(20px);padding:14px;border-radius:16px;text-align:center;border:1px solid rgba(0,152,234,.6);box-shadow:0 12px 32px rgba(0,0,0,.5);display:none;z-index:100;font-weight:700;font-size:13px}
+    .bnav{position:fixed;bottom:14px;left:14px;right:14px;display:flex;gap:4px;padding:6px;border-radius:22px;background:rgba(16,20,32,.88);backdrop-filter:blur(26px);-webkit-backdrop-filter:blur(26px);border:1px solid rgba(255,255,255,.16);box-shadow:0 12px 32px rgba(0,0,0,.6);z-index:90}
+    .bitem{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:7px 2px;border-radius:16px;border:0;background:transparent;color:#94a3b8;font-size:10px;font-weight:700;cursor:pointer;transition:.2s}
+    .bitem span{font-size:18px;line-height:1}
+    .bitem.on{background:linear-gradient(135deg,rgba(0,152,234,.28),rgba(0,102,255,.28));color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}
+    .prof-card{display:flex;align-items:center;gap:14px;padding:16px;border-radius:22px;margin-bottom:12px}
+    .prof-ava{width:54px;height:54px;border-radius:18px;background:linear-gradient(135deg,#0098EA,#6e3aff);display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:900;overflow:hidden;flex-shrink:0}
+    .prof-ava img{width:100%;height:100%;object-fit:cover}
+    .p-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+    .p-stat{padding:12px;border-radius:16px;text-align:center}
+    .set-row{display:flex;justify-content:space-between;align-items:center;padding:13px 14px;border-radius:16px;margin-bottom:8px;font-size:13px;font-weight:600}
   </style>
 </head>
 <body>
@@ -69,13 +79,30 @@
       <div><div id="stAuc" class="st-v">0</div><div class="st-l">Аукц.</div></div>
     </div>
   </div>
-  <div class="tabs">
-    <button class="tab on" data-t="market">Маркет</button>
-    <button class="tab" data-t="auction">Аукцион</button>
-    <button class="tab" data-t="swap">Обмены</button>
-    <button class="tab" data-t="my">Мои</button>
-    <button class="tab" data-t="sell">+ Продать</button>
+  <div id="profBox" style="display:none">
+    <div class="prof-card glass">
+      <div id="pAva" class="prof-ava">💎</div>
+      <div>
+        <div id="pName" style="font-size:17px;font-weight:800">Пользователь</div>
+        <div id="pUser" style="font-size:12px;color:#64d2ff;margin-top:2px">@username</div>
+        <div id="pWal" style="font-size:11px;color:#94a3b8;margin-top:3px">Кошелёк не подключён</div>
+      </div>
+    </div>
+    <div class="p-grid">
+      <div class="p-stat glass"><div id="pAct" class="st-v">0</div><div class="st-l">Активных лотов</div></div>
+      <div class="p-stat glass"><div id="pSold" class="st-v">0</div><div class="st-l">Продано</div></div>
+    </div>
+    <div class="set-row glass"><span>🔔 Уведомления бота</span><input type="checkbox" id="notSet" checked style="width:20px;height:20px"></div>
+    <div class="set-row glass"><span>📳 Виброотклик (Haptics)</span><input type="checkbox" id="hapSet" checked style="width:20px;height:20px"></div>
+    <div style="font-size:14px;font-weight:800;margin:14px 2px 10px">📦 Мои выставленные лоты</div>
   </div>
+  <nav class="bnav">
+    <button class="bitem on" data-t="market"><span>💎</span>Маркет</button>
+    <button class="bitem" data-t="auction"><span>🔥</span>Аукцион</button>
+    <button class="bitem" data-t="swap"><span>🔄</span>Обмены</button>
+    <button class="bitem" data-t="sell"><span>➕</span>Продать</button>
+    <button class="bitem" data-t="my"><span>👤</span>Профиль</button>
+  </nav>
   <div id="fBar">
     <div class="srow">
       <input id="qIn" placeholder="🔍 Поиск лота...">
