@@ -5,36 +5,47 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
   <title>Palisadnik</title>
   <style>
-    *{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,sans-serif}
-    body{background:#0f0f14;color:#fff;padding:14px 14px 80px}
-    .hdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
-    .tabs,.chips,.row{display:flex;gap:6px;margin-bottom:10px}
-    .tab,.chip{flex:1;padding:9px 4px;border-radius:10px;background:#1c1c24;border:0;color:#8e8e93;font-weight:600;font-size:12px}
-    .tab.on,.chip.on{background:#0098EA;color:#fff}
-    .srow{display:flex;gap:6px;margin-bottom:10px}
+    *{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display',sans-serif;-webkit-tap-highlight-color:transparent}
+    body{background:radial-gradient(circle at 15% 10%,#1a2a4a 0%,#0b0d14 45%,#07080c 100%);color:#fff;min-height:100vh;padding:14px 14px 90px;overflow-x:hidden}
+    .glass{background:rgba(255,255,255,.06);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);border:1px solid rgba(255,255,255,.14);box-shadow:0 8px 32px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.18)}
+    .hdr{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-radius:18px;margin-bottom:14px}
+    .logo{font-size:18px;font-weight:800;letter-spacing:-.3px;background:linear-gradient(135deg,#fff 30%,#64d2ff 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+    .tabs,.chips,.row{display:flex;gap:6px;margin-bottom:12px}
+    .tab,.chip{flex:1;padding:10px 4px;border-radius:13px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);color:#98a2b3;font-weight:600;font-size:12px;transition:.2s;cursor:pointer}
+    .tab.on,.chip.on{background:linear-gradient(135deg,#0098EA,#0066FF);color:#fff;border-color:rgba(255,255,255,.25);box-shadow:0 4px 16px rgba(0,152,234,.4)}
+    .srow{display:flex;gap:8px;margin-bottom:12px}
     .srow input{flex:1}
-    .srow select{width:auto;min-width:115px;font-size:13px;padding:10px 8px}
-    .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-    .card{background:#1c1c24;border-radius:14px;padding:12px;display:flex;flex-direction:column;justify-content:space-between;border:1px solid rgba(255,255,255,.05)}
-    .badge{font-size:10px;color:#0098EA;background:rgba(0,152,234,.15);padding:3px 7px;border-radius:6px;width:fit-content;margin-bottom:6px}
-    .badge.auc{color:#ff9f0a;background:rgba(255,159,10,.15)}
-    .ttl{font-size:15px;font-weight:700;word-break:break-all}
-    .slr{font-size:11px;color:#8e8e93;margin:4px 0}
-    .hist-link{font-size:11px;color:#0098EA;margin-bottom:6px;cursor:pointer;text-decoration:underline}
-    .prc{font-size:14px;font-weight:600;margin-bottom:10px}
-    .btn{background:#3390ec;color:#fff;border:0;padding:9px 6px;border-radius:8px;font-weight:600;width:100%;font-size:12px}
-    .del{background:#ff3b30}.sec{background:#2c2c35}.org{background:#ff9f0a;color:#000}
-    .box{display:none;flex-direction:column;gap:10px}.box.on{display:flex}
-    input,select{background:#1c1c24;border:1px solid rgba(255,255,255,.15);color:#fff;padding:11px;border-radius:10px;font-size:15px;width:100%}
-    .mbg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.85);align-items:flex-end;z-index:99}.mbg.on{display:flex}
-    .mod{background:#1c1c24;width:100%;border-radius:20px 20px 0 0;padding:18px;display:flex;flex-direction:column;gap:10px;max-height:75vh;overflow-y:auto}
-    .bid-row{display:flex;justify-content:space-between;padding:8px 10px;background:#2c2c35;border-radius:8px;font-size:13px}
-    .toast{position:fixed;top:14px;left:14px;right:14px;background:#2c2c35;padding:12px;border-radius:10px;text-align:center;border:1px solid #0098EA;display:none;z-index:100}
+    .srow select{width:auto;min-width:120px;font-size:13px;padding:10px}
+    .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .card{border-radius:20px;padding:14px;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden;transition:transform .15s}
+    .card:active{transform:scale(.98)}
+    .badge{font-size:10px;font-weight:700;color:#64d2ff;background:rgba(0,152,234,.18);border:1px solid rgba(0,152,234,.3);padding:3px 8px;border-radius:8px;width:fit-content;margin-bottom:8px}
+    .badge.auc{color:#ffd60a;background:rgba(255,159,10,.18);border-color:rgba(255,159,10,.35)}
+    .timer{font-size:11px;font-weight:700;color:#ff9f0a;background:rgba(255,159,10,.12);padding:3px 7px;border-radius:7px;margin-bottom:6px;display:inline-block;font-variant-numeric:tabular-nums}
+    .ttl{font-size:16px;font-weight:800;word-break:break-all;letter-spacing:-.2px}
+    .slr{font-size:11px;color:#98a2b3;margin:4px 0}
+    .hist-link{font-size:11px;color:#64d2ff;margin-bottom:6px;cursor:pointer;font-weight:600}
+    .prc{font-size:15px;font-weight:700;margin:6px 0 12px;color:#fff}
+    .btn{background:linear-gradient(135deg,#0098EA,#007AFF);color:#fff;border:1px solid rgba(255,255,255,.2);padding:10px 8px;border-radius:12px;font-weight:700;width:100%;font-size:12px;cursor:pointer;box-shadow:0 4px 14px rgba(0,122,255,.3);transition:.15s}
+    .btn:active{transform:scale(.97);opacity:.9}
+    .btn:disabled{opacity:.5;pointer-events:none}
+    .del{background:linear-gradient(135deg,#ff453a,#d70015);box-shadow:0 4px 14px rgba(255,69,58,.3)}
+    .sec{background:rgba(255,255,255,.1);box-shadow:none}
+    .org{background:linear-gradient(135deg,#ff9f0a,#ff6b00);color:#000;box-shadow:0 4px 14px rgba(255,159,10,.35)}
+    .grn{background:linear-gradient(135deg,#30d158,#248a3d);box-shadow:0 4px 14px rgba(48,209,88,.35)}
+    .box{display:none;flex-direction:column;gap:12px;padding:16px;border-radius:22px}.box.on{display:flex}
+    input,select{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);color:#fff;padding:12px;border-radius:14px;font-size:15px;width:100%;outline:none}
+    input:focus,select:focus{border-color:#0098EA;background:rgba(255,255,255,.1)}
+    .mbg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.72);backdrop-filter:blur(8px);align-items:flex-end;z-index:99}.mbg.on{display:flex}
+    .mod{background:rgba(22,25,36,.92);backdrop-filter:blur(28px);border-top:1px solid rgba(255,255,255,.18);width:100%;border-radius:26px 26px 0 0;padding:20px 18px 28px;display:flex;flex-direction:column;gap:12px;max-height:80vh;overflow-y:auto;animation:slideUp .22s ease-out}
+    @keyframes slideUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+    .bid-row{display:flex;justify-content:space-between;padding:10px 12px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);border-radius:12px;font-size:13px}
+    .toast{position:fixed;top:16px;left:16px;right:16px;background:rgba(24,28,40,.92);backdrop-filter:blur(20px);padding:13px;border-radius:16px;text-align:center;border:1px solid rgba(0,152,234,.5);box-shadow:0 10px 30px rgba(0,0,0,.5);display:none;z-index:100;font-weight:600;font-size:13px}
   </style>
 </head>
 <body>
   <div id="toast" class="toast"></div>
-  <div class="hdr"><b>💎 Palisadnik</b><div id="tcBtn"></div></div>
+  <div class="hdr glass"><div class="logo">💎 Palisadnik</div><div id="tcBtn"></div></div>
   <div class="tabs">
     <button class="tab on" data-t="market">Маркет</button>
     <button class="tab" data-t="auction">Аукцион</button>
@@ -44,9 +55,9 @@
   </div>
   <div id="fBar">
     <div class="srow">
-      <input id="qIn" placeholder="🔍 Поиск по нику...">
+      <input id="qIn" placeholder="🔍 Поиск лота...">
       <select id="sortSel">
-        <option value="new">Сначала новые</option>
+        <option value="new">Новые</option>
         <option value="asc">Дешевле →</option>
         <option value="desc">Дороже →</option>
       </select>
@@ -59,44 +70,64 @@
     </div>
   </div>
   <div id="grid" class="grid"></div>
-  <div id="sell" class="box">
+  <div id="sell" class="box glass">
     <select id="nSel"></select>
     <input id="chIn" placeholder="Введите @username вашего канала" style="display:none">
     <select id="mSel">
-      <option value="market">Обычная продажа за TON</option>
-      <option value="auction">🔥 Аукцион (кто даст больше)</option>
-      <option value="swap">Обмен на NFT</option>
+      <option value="market">💎 Обычная продажа за TON</option>
+      <option value="auction">🔥 Аукцион (с таймером)</option>
+      <option value="swap">🔄 Обмен на NFT</option>
     </select>
-    <input type="number" id="pIn" placeholder="Цена или начальная ставка (TON)">
+    <select id="durSel" style="display:none">
+      <option value="6">⏱ Длительность: 6 часов</option>
+      <option value="12">⏱ Длительность: 12 часов</option>
+      <option value="24" selected>⏱ Длительность: 24 часа</option>
+      <option value="48">⏱ Длительность: 48 часов</option>
+    </select>
+    <input type="number" step="0.01" id="pIn" placeholder="Цена или начальная ставка (TON)">
     <button id="addBtn" class="btn">Выставить на витрину</button>
   </div>
-  <div id="pMod" class="mbg"><div class="mod"><b id="pTtl">Оплата</b><div id="pTxt" style="font-size:13px;line-height:1.5"></div><button id="pSlr" class="btn" style="background:#28a745">1. Оплатить продавцу (97%)</button><button id="pFee" class="btn">2. Оплатить комиссию (3%)</button><button id="pMsg" class="btn sec">💬 Написать продавцу</button><button onclick="pMod.classList.remove('on')" class="btn sec">Закрыть</button></div></div>
-  <div id="bMod" class="mbg"><div class="mod"><b id="bTtl">История ставок</b><div id="bList" style="display:flex;flex-direction:column;gap:6px"></div><button onclick="bMod.classList.remove('on')" class="btn sec">Закрыть</button></div></div>
+  <div id="pMod" class="mbg"><div class="mod"><b id="pTtl" style="font-size:17px">Оплата</b><div id="pTxt" style="font-size:13px;line-height:1.5;color:#d0d5dd"></div><button id="pPayBtn" class="btn grn">⚡ Оплатить в 1 клик (TON Connect)</button><button id="pMsg" class="btn sec">💬 Написать продавцу</button><button onclick="pMod.classList.remove('on')" class="btn sec">Закрыть</button></div></div>
+  <div id="bMod" class="mbg"><div class="mod"><b id="bTtl" style="font-size:17px">История ставок</b><div id="bList" style="display:flex;flex-direction:column;gap:8px"></div><button onclick="bMod.classList.remove('on')" class="btn sec">Закрыть</button></div></div>
+  <div id="inMod" class="mbg"><div class="mod"><b id="inTtl" style="font-size:17px">Введите сумму</b><div id="inSub" style="font-size:12px;color:#98a2b3"></div><input type="number" step="0.01" id="inVal" placeholder="Сумма в TON"><button id="inOk" class="btn org">Подтвердить</button><button onclick="inMod.classList.remove('on')" class="btn sec">Отмена</button></div></div>
   <script>
     function addJs(src,cb){const s=document.createElement('script');s.src=src;s.onload=cb;document.head.appendChild(s)}
     const ADM="UQBNyMPm7vkIo8DmURWX1j09xSdevmQp5q4MAxMEY8dg-y3S";
-    const TK=['https:','','https://tonkeeper.com','transfer',''].join('/'),TM=['https:','','t.me',''].join('/');
+    const TM='https://t.me';
     const el=(t,c,tx)=>{const e=document.createElement(t);if(c)e.className=c;if(tx!=null)e.textContent=tx;return e};
-    const msg=t=>{toast.textContent=t;toast.style.display='block';setTimeout(()=>toast.style.display='none',3500)};
-    let tg=null,uObj=null,UID='guest',wal='',nfts=[],tab='market',cat='all',lots=[],lSlr='',lFee='',aSlr='',tcUI=null;
+    const hap=(t='light')=>{try{tg&&tg.HapticFeedback&&tg.HapticFeedback.impactOccurred(t)}catch(e){}};
+    const msg=t=>{toast.textContent=t;toast.style.display='block';clearTimeout(window._t);window._t=setTimeout(()=>toast.style.display='none',3200)};
+    let tg=null,uObj=null,UID='guest',wal='',nfts=[],tab='market',cat='all',lots=[],curLot=null,tcUI=null;
 
-    addJs(['https:','','telegram.org','js','telegram-web-app.js'].join('/'),()=>{
+    addJs('https://telegram.org>{
       tg=window.Telegram&&window.Telegram.WebApp?window.Telegram.WebApp:null;
-      if(tg){tg.ready();tg.expand()}
+      if(tg){tg.ready();tg.expand();tg.setHeaderColor('#0b0d14');tg.setBackgroundColor('#07080c')}
       uObj=tg&&tg.initDataUnsafe?tg.initDataUnsafe.user:null;
       UID=uObj?String(uObj.id):'guest';
       loadNfts(wal);loadLots();
+      setInterval(()=>{if(document.visibilityState==='visible'&&tab!=='sell')loadLots(true)},12000);
     });
 
-    addJs(['https:','','unpkg.com','@tonconnect','ui@latest','dist','tonconnect-ui.min.js'].join('/'),()=>{
+    addJs('https://unpkg.com>{
       tcUI=new TON_CONNECT_UI.TonConnectUI({manifestUrl:location.origin+'/tonconnect-manifest.json',buttonRootId:'tcBtn'});
       tcUI.onStatusChange(w=>{wal=w&&w.account?w.account.address:'';loadNfts(wal)});
     });
 
-    pSlr.onclick=()=>lSlr?window.open(lSlr,'_blank'):msg('Продавец не подключил кошелёк');
-    pFee.onclick=()=>window.open(lFee,'_blank');
-    pMsg.onclick=()=>aSlr.startsWith('@')?window.open(TM+aSlr.slice(1),'_blank'):msg('Уведомление отправлено ботом');
+    pMsg.onclick=()=>{const s=curLot?.seller_name||'';s.startsWith('@')?(tg?tg.openTelegramLink(TM+s.slice(1)):window.open(TM+s.slice(1),'_blank')):msg('Уведомление отправлено ботом')};
     nSel.onchange=()=>chIn.style.display=nfts[nSel.value]?.a==='tg_channel'?'block':'none';
+    mSel.onchange=()=>{durSel.style.display=mSel.value==='auction'?'block':'none';pIn.style.display=mSel.value==='swap'?'none':'block'};
+
+    pPayBtn.onclick=async()=>{
+      if(!curLot)return;
+      if(!curLot.seller_wallet)return msg('Продавец не указал кошелёк');
+      if(!tcUI||!tcUI.connected){tcUI&&tcUI.openModal();return msg('Сначала подключите TON-кошелёк')}
+      const f=+(curLot.price*.03).toFixed(4),s=+(curLot.price-f).toFixed(4);
+      const tx={validUntil:Math.floor(Date.now()/1000)+300,messages:[
+        {address:curLot.seller_wallet,amount:String(Math.round(s*1e9))},
+        {address:ADM,amount:String(Math.round(f*1e9))}
+      ]};
+      try{await tcUI.sendTransaction(tx);hap('medium');pMod.classList.remove('on');msg('✅ Оплата отправлена в сеть TON!')}catch(e){msg('Транзакция отменена')}
+    };
 
     async function loadNfts(a){
       nfts=[];if(uObj&&uObj.username)nfts.push({a:'tg_username',t:'TG Username',n:'@'+uObj.username});
@@ -105,42 +136,47 @@
       nSel.innerHTML='';nfts.forEach((x,i)=>{const o=el('option','',x.t+': '+x.n);o.value=i;nSel.appendChild(o)});
       chIn.style.display=nfts[0]?.a==='tg_channel'?'block':'none';
     }
-    async function loadLots(){const r=await fetch('/api/sell?action=lots');if(r.ok){lots=await r.json();render()}}
-    async function delLot(id){const r=await fetch('/api/sell?id='+id,{method:'DELETE',headers:{'x-telegram-init-data':tg?tg.initData:'','x-user-id':UID}});if(r.ok){msg('Снято');loadLots()}}
-    async function edPrc(it){const v=prompt('Новая цена TON:',it.price);if(!v)return;const r=await fetch('/api/sell',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg?tg.initData:'',userUnsafe:uObj,id:it.id,price:v})});if(r.ok){msg('Цена обновлена');loadLots()}}
-    async function makeBid(it){const v=prompt('Ваша ставка (выше '+it.price+' TON):',Number(it.price)+1);if(!v)return;const r=await fetch('/api/sell?action=bid',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg?tg.initData:'',userUnsafe:uObj,lotId:it.id,amount:v})});const d=await r.json();if(r.ok&&d.success){msg('Ставка принята!');loadLots()}else msg(d.error||'Ошибка ставки')}
-    async function endAuc(it){if(!confirm('Завершить аукцион и зафиксировать победителя '+it.top_bidder_name+' за '+it.price+' TON?'))return;const r=await fetch('/api/sell?action=finish-auction',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg?tg.initData:'',userUnsafe:uObj,lotId:it.id})});const d=await r.json();if(r.ok&&d.success){msg('Аукцион завершён!');loadLots()}else msg(d.error||'Ошибка')}
-    const notify=(id,t)=>fetch('/api/sell?action=notify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg?tg.initData:'',userUnsafe:uObj,lotId:id,actionType:t})}).catch(()=>{});
+    async function loadLots(silent){const r=await fetch('/api/sell?action=lots');if(r.ok){lots=await r.json();render()}}
+    async function delLot(id){hap('medium');const r=await fetch('/api/sell?id='+id,{method:'DELETE',headers:{'x-telegram-init-data':tg?tg.initData:''}});const d=await r.json();if(r.ok){msg('Лот снят');loadLots()}else msg(d.error||'Ошибка')}
+function openNumModal(title,sub,defVal,btnText,cb){
+      inTtl.textContent=title;inSub.textContent=sub;inVal.value=defVal;inOk.textContent=btnText;
+      inMod.classList.add('on');
+      inOk.onclick=async()=>{const v=parseFloat(inVal.value);if(!v||v<=0)return msg('Введите корректную сумму');inOk.disabled=true;await cb(v);inOk.disabled=false;inMod.classList.remove('on')};
+    }
+
+    function edPrc(it){openNumModal('Изменить цену '+it.name,'Текущая цена: '+it.price+' TON',it.price,'Сохранить',async v=>{const r=await fetch('/api/sell',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg?tg.initData:'',id:it.id,price:v})});const d=await r.json();if(r.ok){hap();msg('Цена обновлена');loadLots()}else msg(d.error||'Ошибка')})}
+
+    function makeBid(it){
+      const minStep=Math.max(0.1,+(Number(it.price)*.05).toFixed(2)),minBid=+(Number(it.price)+minStep).toFixed(2);
+      openNumModal('Ставка на '+it.name,'Минимум: '+minBid+' TON (+5%). При ставке в последние 5 мин таймер продлится.',minBid,'Сделать ставку',async v=>{const r=await fetch('/api/sell?action=bid',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg?tg.initData:'',lotId:it.id,amount:v})});const d=await r.json();if(r.ok&&d.success){hap('medium');msg('🔥 Ваша ставка лидирует!');loadLots()}else msg(d.error||'Ошибка ставки')});
+    }
+
+    async function endAuc(it){const r=await fetch('/api/sell?action=finish-auction',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg?tg.initData:'',lotId:it.id})});const d=await r.json();if(r.ok&&d.success){hap('medium');msg('Аукцион завершён!');loadLots()}else msg(d.error||'Ошибка')}
+    const notify=(id,t)=>fetch('/api/sell?action=notify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg?tg.initData:'',lotId:id,actionType:t})}).catch(()=>{});
 
     function showBids(it){
-      bTtl.textContent='Ставки на '+it.name;bList.innerHTML='';
+      hap();bTtl.textContent='Ставки на '+it.name;bList.innerHTML='';
       const arr=Array.isArray(it.bids)?it.bids:[];
       if(!arr.length)bList.appendChild(el('div','','Пока ставок не было'));
-      else arr.forEach((b,i)=>{
-        const row=el('div','bid-row');
-        row.append(el('span','',(i===0?'👑 ':'')+b.user+' ('+(b.time||'')+')'),el('b','',b.amount+' TON'));
-        bList.appendChild(row);
-      });
+      else arr.forEach((b,i)=>{const row=el('div','bid-row');row.append(el('span','',(i===0?'👑 ':'')+b.user+' ('+(b.time||'')+')'),el('b','',b.amount+' TON'));bList.appendChild(row)});
       bMod.classList.add('on');
     }
 
-    document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));b.classList.add('on');if(b.dataset.t==='sell'){grid.style.display='none';fBar.style.display='none';sell.classList.add('on')}else{tab=b.dataset.t;sell.classList.remove('on');fBar.style.display='block';grid.style.display='grid';render()}});
-    document.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{document.querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));b.classList.add('on');cat=b.dataset.c;render()});
+    document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{hap();document.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));b.classList.add('on');if(b.dataset.t==='sell'){grid.style.display='none';fBar.style.display='none';sell.classList.add('on')}else{tab=b.dataset.t;sell.classList.remove('on');fBar.style.display='block';grid.style.display='grid';render()}});
+    document.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{hap();document.querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));b.classList.add('on');cat=b.dataset.c;render()});
     qIn.oninput=render;sortSel.onchange=render;
 
     addBtn.onclick=async()=>{
       const c=nfts[nSel.value],nm=c.a==='tg_channel'?chIn.value.trim():c.n,pr=parseFloat(pIn.value)||0;
       if(c.a==='tg_channel'&&!nm)return msg('Введите @username канала');if(mSel.value!=='swap'&&pr<=0)return msg('Укажите сумму > 0');
-      addBtn.disabled=true;const r=await fetch('/api/sell',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg?tg.initData:'',userUnsafe:uObj,wallet:wal,nftAddress:c.a,type:c.t,name:nm,price:pr,mode:mSel.value})});
-      const d=await r.json();addBtn.disabled=false;if(r.ok&&d.success){pIn.value='';chIn.value='';msg('Выставлено!');await loadLots();document.querySelector('[data-t="'+mSel.value+'"]').click()}else msg(d.error||'Ошибка');
+      if(mSel.value!=='swap'&&!wal){tcUI&&tcUI.openModal();return msg('Подключите кошелёк для приёма оплаты')}
+      addBtn.disabled=true;const r=await fetch('/api/sell',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg?tg.initData:'',wallet:wal,nftAddress:c.a,type:c.t,name:nm,price:pr,mode:mSel.value,durationHours:durSel.value})});
+      const d=await r.json();addBtn.disabled=false;if(r.ok&&d.success){hap('medium');pIn.value='';chIn.value='';msg('✅ Выставлено!');await loadLots();document.querySelector('[data-t="'+mSel.value+'"]').click()}else msg(d.error||'Ошибка');
     };
 
-    function showPay(it){
-      aSlr=it.seller_name||'';const f=+(it.price*.03).toFixed(4),s=+(it.price-f).toFixed(4);
-      lFee=TK+ADM+'?amount='+Math.round(f*1e9)+'&text=Fee';
-      lSlr=it.seller_wallet?TK+it.seller_wallet+'?amount='+Math.round(s*1e9)+'&text=Buy':'';
-      pTtl.textContent=it.name;pTxt.textContent='Продавец: '+aSlr+' · Продавцу: '+s+' TON · Комиссия: '+f+' TON';pMod.classList.add('on');
-    }
+    function showPay(it){curLot=it;const f=+(it.price*.03).toFixed(4),s=+(it.price-f).toFixed(4);pTtl.textContent=it.name;pTxt.textContent='Продавец: '+(it.seller_name||'')+' · Продавцу: '+s+' TON · Комиссия сервиса: '+f+' TON';pMod.classList.add('on')}
+    const fmtLeft=ms=>{if(ms<=0)return'Завершён';const s=Math.floor(ms/1000),h=Math.floor(s/3600),m=Math.floor((s%3600)/60),sec=s%60;return String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+':'+String(sec).padStart(2,'0')};
+    setInterval(()=>document.querySelectorAll('[data-end]').forEach(e=>{const left=Number(e.dataset.end)-Date.now();e.textContent=left>0?'⏱ '+fmtLeft(left):'🏁 Время вышло'}),1000);
 
     function render(){
       grid.innerHTML='';const q=qIn.value.trim().toLowerCase(),srt=sortSel.value;
@@ -151,26 +187,28 @@
       if(q)l=l.filter(x=>x.name.toLowerCase().includes(q));
       if(srt==='asc')l=[...l].sort((a,b)=>(a.price||0)-(b.price||0));
       if(srt==='desc')l=[...l].sort((a,b)=>(b.price||0)-(a.price||0));
-      if(!l.length){const e=el('div','','Пока пусто');e.style.cssText='grid-column:1/-1;text-align:center;color:#8e8e93;padding:24px';grid.appendChild(e);return}
+      if(!l.length){const e=el('div','','Пока пусто');e.style.cssText='grid-column:1/-1;text-align:center;color:#98a2b3;padding:30px';grid.appendChild(e);return}
       l.forEach(it=>{
-        const m=it.owner_id===UID,isAuc=it.mode==='auction',d=el('div','card'),top=el('div');
-        const bdg=el('div',isAuc?'badge auc':'badge',isAuc?(it.closed?'Аукцион завершён':'🔥 Аукцион'):it.type);
+        const m=it.owner_id===UID,isAuc=it.mode==='auction',ended=isAuc&&(it.closed||(it.ends_at&&Date.now()>=it.ends_at)),d=el('div','card glass'),top=el('div');
+        const bdg=el('div',isAuc?'badge auc':'badge',isAuc?(ended?'🏁 Завершён':'🔥 Аукцион'):it.type);
+        top.append(bdg);
+        if(isAuc&&it.ends_at&&!ended){const tm=el('div','timer','⏱ '+fmtLeft(it.ends_at-Date.now()));tm.dataset.end=it.ends_at;top.append(tm)}
         const sub=isAuc?(it.top_bidder_name?'Лидер: '+it.top_bidder_name:'Ставок пока нет'):(it.seller_name||'');
         const prc=it.mode==='swap'?'🔄 Обмен':(isAuc?'Ставка: '+it.price+' TON':it.price+' TON');
-        top.append(bdg,el('div','ttl',it.name),el('div','slr',sub));
-        if(isAuc){const cnt=Array.isArray(it.bids)?it.bids.length:0;const hl=el('div','hist-link','📊 История ставок ('+cnt+')');hl.onclick=()=>showBids(it);top.appendChild(hl)}
+        top.append(el('div','ttl',it.name),el('div','slr',sub));
+        if(isAuc){const cnt=Array.isArray(it.bids)?it.bids.length:0;const hl=el('div','hist-link','📊 Ставки ('+cnt+')');hl.onclick=()=>showBids(it);top.appendChild(hl)}
         top.appendChild(el('div','prc',prc));d.appendChild(top);
         if(m){
           const r=el('div','row');
-          if(isAuc&&!it.closed&&it.top_bidder_id){const fb=el('button','btn org','Завершить');fb.onclick=()=>endAuc(it);r.appendChild(fb)}
+          if(isAuc&&!ended&&it.top_bidder_id){const fb=el('button','btn org','Завершить');fb.onclick=()=>endAuc(it);r.appendChild(fb)}
           else if(!isAuc){const eb=el('button','btn sec','Цена');eb.onclick=()=>edPrc(it);r.appendChild(eb)}
           const db=el('button','btn del','Снять');db.onclick=()=>delLot(it.id);r.appendChild(db);d.appendChild(r);
         }else if(isAuc){
-          if(it.closed&&it.top_bidder_id===UID){const pb=el('button','btn','Оплатить выигрыш');pb.onclick=()=>showPay(it);d.appendChild(pb)}
-          else if(!it.closed){const bb=el('button','btn org','Сделать ставку');bb.onclick=()=>makeBid(it);d.appendChild(bb)}
+          if(ended&&it.top_bidder_id===UID){const pb=el('button','btn grn','Оплатить выигрыш');pb.onclick=()=>showPay(it);d.appendChild(pb)}
+          else if(!ended){const bb=el('button','btn org','Сделать ставку');bb.onclick=()=>makeBid(it);d.appendChild(bb)}
         }else{
           const ab=el('button','btn',it.mode==='swap'?'Обменять':'Купить');
-          ab.onclick=()=>{if(it.mode==='swap'){notify(it.id,'swap');if((it.seller_name||'').startsWith('@'))window.open(TM+it.seller_name.slice(1),'_blank')}else{notify(it.id,'buy');showPay(it)}};
+          ab.onclick=()=>{hap();if(it.mode==='swap'){notify(it.id,'swap');const s=it.seller_name||'';if(s.startsWith('@'))tg?tg.openTelegramLink(TM+s.slice(1)):window.open(TM+s.slice(1),'_blank')}else{notify(it.id,'buy');showPay(it)}};
           d.appendChild(ab);
         }
         grid.appendChild(d);
