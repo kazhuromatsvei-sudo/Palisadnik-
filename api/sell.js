@@ -277,6 +277,28 @@ module.exports = async function handler(req, res) {
       await sendBotMsg(lot.owner_id, msg);
       return res.status(200).json({ success: true });
     }
+        if (req.method === 'POST' && req.query.action === 'sold') {
+      const { lotId } = req.body;
+      if (!(await acquireLock())) return res.status(503).json({ error: 'Сервер занят' });
+      try {
+        const lots = await getLots(true);
+        const idx = lots.findIndex(l => String(l.id) === String(lotId));
+        if (idx === -1) return res.status(404).json({ error: 'Лот не найден' });
+        const lot = lots[idx];
+        if (lot.sold) return res.status(200).json({ success: true });
+        lot.closed = true;
+        lot.sold = true;
+        lot.buyer_id = String(user.id);
+        await saveLots(lots);
+        const buyerTag = escapeHtml(user.username ? '@' + user.username : (user.first_name || 'Покупатель'));
+        const safeName = escapeHtml(lot.name);
+        sendBotMsg(lot.owner_id, '💰 <b>Лот ' + safeName + ' оплачен!</b>\nСумма: <b>' + lot.price + ' TON</b>\nПокупатель: ' + buyerTag + '\nСвяжитесь для передачи актива.');
+        sendBotMsg(user.id, '✅ <b>Оплата за ' + safeName + ' (' + lot.price + ' TON) зафиксирована!</b>\nСвяжитесь с продавцом (' + escapeHtml(lot.seller_name) + ') для получения актива.');
+        return res.status(200).json({ success: true });
+      } finally {
+        await releaseLock();
+      }
+    }
     if (req.method === 'POST') {
       const { wallet, nftAddress, type, name, price, mode, durationHours } = req.body;
       if (!['market', 'auction', 'swap'].includes(mode)) return res.status(400).json({ error: 'Неверный режим' });
