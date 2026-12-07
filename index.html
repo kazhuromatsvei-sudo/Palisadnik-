@@ -253,13 +253,13 @@
       const d=await r.json();addBtn.disabled=false;if(r.ok&&d.success){hap('medium');pIn.value='';chIn.value='';msg('✅ Выставлено!');await loadLots();document.querySelector('[data-t="'+mSel.value+'"]').click()}else msg(d.error||'Ошибка');
     };
 
-    function showPay(it){curLot=it;const f=+(it.price*.03).toFixed(4),s=+(it.price-f).toFixed(4);pTtl.textContent=it.name;pTxt.textContent='Продавец: '+(it.seller_name||'')+' · Продавцу: '+s+' TON · Комиссия сервиса: '+f+' TON';pMod.classList.add('on')}
+    function showPay(it){curLot=it;const f=+(it.price*.03).toFixed(4),s=+(it.price-f).toFixed(4);pTtl.textContent='🛡 Гарант: '+it.name;pTxt.textContent='Сумма '+it.price+' TON замораживается в Гаранте. После проверки передачи продавец получит '+s+' TON (комиссия '+f+' TON).';pMod.classList.add('on')}
     const fmtLeft=ms=>{if(ms<=0)return'Завершён';const s=Math.floor(ms/1000),h=Math.floor(s/3600),m=Math.floor((s%3600)/60),sec=s%60;return String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+':'+String(sec).padStart(2,'0')};
     setInterval(()=>document.querySelectorAll('[data-end]').forEach(e=>{const left=Number(e.dataset.end)-Date.now();e.textContent=left>0?'⏱ '+fmtLeft(left):'🏁 Время вышло'}),1000);
 
     function render(){
       grid.innerHTML='';const q=qIn.value.trim().toLowerCase(),srt=sortSel.value;
-      let l=tab==='my'?lots.filter(x=>x.owner_id===UID):lots.filter(x=>x.mode===tab);
+      let l=tab==='my'?lots.filter(x=>x.owner_id===UID||x.buyer_id===UID):lots.filter(x=>x.mode===tab&&!x.sold&&x.escrow_status!=='paid');
       if(cat==='user')l=l.filter(x=>x.type.includes('Username')&&!x.type.includes('Channel'));
       if(cat==='chan')l=l.filter(x=>x.type.includes('Channel'));
       if(cat==='nft')l=l.filter(x=>!x.type.includes('Username')&&!x.type.includes('Channel'));
@@ -268,26 +268,32 @@
       if(srt==='desc')l=[...l].sort((a,b)=>(b.price||0)-(a.price||0));
       if(!l.length){const e=el('div','','Пока пусто — станьте первым!');e.style.cssText='grid-column:1/-1;text-align:center;color:#94a3b8;padding:36px 16px;font-weight:600';grid.appendChild(e);return}
       l.forEach(it=>{
-        const m=it.owner_id===UID,isAuc=it.mode==='auction',ended=isAuc&&(it.closed||(it.ends_at&&Date.now()>=it.ends_at)),d=el('div','card glass'),top=el('div');
+        const m=it.owner_id===UID,isBuyer=it.buyer_id===UID,isPaid=it.escrow_status==='paid',isAuc=it.mode==='auction',ended=isAuc&&(it.closed||(it.ends_at&&Date.now()>=it.ends_at)),d=el('div','card glass'),top=el('div');
         const ico=it.type.includes('Channel')?'📢':(it.type.includes('Username')?'💎':'🖼');
-        const cTop=el('div','c-top');cTop.append(el('div','ava',ico),el('div',isAuc?'badge auc':'badge',isAuc?(ended?'🏁 Итог':'🔥 Аукцион'):it.type));
+        const cTop=el('div','c-top');
+        const bTxt=it.sold?'✅ Завершено':(isPaid?'🛡 В гаранте':(isAuc?(ended?'🏁 Итог':'🔥 Аукцион'):it.type));
+        cTop.append(el('div','ava',ico),el('div',isAuc||isPaid?'badge auc':'badge',bTxt));
         top.append(cTop);
-        if(isAuc&&it.ends_at&&!ended){const tm=el('div','timer','⏱ '+fmtLeft(it.ends_at-Date.now()));tm.dataset.end=it.ends_at;top.append(tm)}
-        const sub=isAuc?(it.top_bidder_name?'Лидер: '+it.top_bidder_name:'Ставок пока нет'):(it.seller_name||'');
+        if(isAuc&&it.ends_at&&!ended&&!isPaid){const tm=el('div','timer','⏱ '+fmtLeft(it.ends_at-Date.now()));tm.dataset.end=it.ends_at;top.append(tm)}
+        const sub=isPaid?(m?'Покупатель: '+(it.buyer_name||''):'Продавец: '+(it.seller_name||'')):(isAuc?(it.top_bidder_name?'Лидер: '+it.top_bidder_name:'Ставок пока нет'):(it.seller_name||''));
         top.append(el('div','ttl',it.name),el('div','slr',sub));
         if(isAuc){const cnt=Array.isArray(it.bids)?it.bids.length:0;const hl=el('div','hist-link','📊 Ставки ('+cnt+')');hl.onclick=()=>showBids(it);top.appendChild(hl)}
         const pBox=el('div','prc-box');pBox.append(el('div','prc-l',it.mode==='swap'?'Формат':(isAuc?'Текущая ставка':'Цена')),el('div','prc',it.mode==='swap'?'🔄 Обмен':it.price+' TON'));
         top.append(pBox);d.appendChild(top);
-        if(m){
+        if(it.sold){
+          const sb=el('button','btn sec','✅ Сделка закрыта');sb.disabled=true;d.appendChild(sb);
+        }else if(isPaid){
+          const vb=el('button','btn grn',m?'🛡 Проверить передачу':'✅ Подтвердить получение');vb.onclick=()=>verifyEscrow(it);d.appendChild(vb);
+        }else if(m){
           const r=el('div','row');
           if(isAuc&&!ended&&it.top_bidder_id){const fb=el('button','btn org','Завершить');fb.onclick=()=>endAuc(it);r.appendChild(fb)}
           else if(!isAuc){const eb=el('button','btn sec','Цена');eb.onclick=()=>edPrc(it);r.appendChild(eb)}
           const db=el('button','btn del','Снять');db.onclick=()=>delLot(it.id);r.appendChild(db);d.appendChild(r);
         }else if(isAuc){
-          if(ended&&it.top_bidder_id===UID){const pb=el('button','btn grn','Оплатить выигрыш');pb.onclick=()=>showPay(it);d.appendChild(pb)}
+          if(ended&&it.top_bidder_id===UID){const pb=el('button','btn grn','Оплатить в Гарант');pb.onclick=()=>showPay(it);d.appendChild(pb)}
           else if(!ended){const bb=el('button','btn org','Сделать ставку');bb.onclick=()=>makeBid(it);d.appendChild(bb)}
         }else{
-          const ab=el('button','btn',it.mode==='swap'?'Обменять':'Купить');
+          const ab=el('button','btn',it.mode==='swap'?'Обменять':'🛡 Купить через Гарант');
           ab.onclick=()=>{hap();if(it.mode==='swap'){notify(it.id,'swap');const s=it.seller_name||'';if(s.startsWith('@'))tg?tg.openTelegramLink(TM+s.slice(1)):window.open(TM+s.slice(1),'_blank')}else{notify(it.id,'buy');showPay(it)}};
           d.appendChild(ab);
         }
