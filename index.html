@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+  <!DOCTYPE html>
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
@@ -171,19 +171,24 @@
 
         pPayBtn.onclick=async()=>{
       if(!curLot)return;
-      if(!curLot.seller_wallet)return msg('Продавец не указал кошелёк');
       if(!tcUI||!tcUI.connected){tcUI&&tcUI.openModal();return msg('Сначала подключите TON-кошелёк')}
-      const f=+(curLot.price*.03).toFixed(4),s=+(curLot.price-f).toFixed(4);
       const tx={validUntil:Math.floor(Date.now()/1000)+300,messages:[
-        {address:curLot.seller_wallet,amount:String(Math.round(s*1e9))},
-        {address:ADM,amount:String(Math.round(f*1e9))}
+        {address:ADM,amount:String(Math.round(curLot.price*1e9))}
       ]};
       try{
         await tcUI.sendTransaction(tx);
-        await fetch('/api/sell?action=sold',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg?tg.initData:'',lotId:curLot.id})});
-        hap('medium');pMod.classList.remove('on');msg('✅ Оплачено! Лот закрыт.');loadLots();
+        await fetch('/api/sell?action=sold',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg?tg.initData:'',lotId:curLot.id,buyerWallet:wal})});
+        hap('medium');pMod.classList.remove('on');msg('🛡 Оплата заморожена в Гаранте! Ожидайте передачу.');loadLots();
       }catch(e){msg('Транзакция отменена')}
     };
+
+    async function verifyEscrow(it){
+      hap('medium');
+      const r=await fetch('/api/sell?action=verify-transfer',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg?tg.initData:'',lotId:it.id})});
+      const d=await r.json();
+      if(r.ok&&d.success){msg('✅ Передача подтверждена! Сделка закрыта.');loadLots()}
+      else msg(d.error||'Передача ещё не завершена');
+    }
 
     async function loadNfts(a){
       nfts=[];if(uObj&&uObj.username)nfts.push({a:'tg_username',t:'TG Username',n:'@'+uObj.username});
