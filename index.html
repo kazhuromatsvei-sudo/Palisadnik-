@@ -142,7 +142,7 @@
     nSel.onchange=()=>chIn.style.display=nfts[nSel.value]?.a==='tg_channel'?'block':'none';
     mSel.onchange=()=>{durSel.style.display=mSel.value==='auction'?'block':'none';pIn.style.display=mSel.value==='swap'?'none':'block'};
 
-    pPayBtn.onclick=async()=>{
+        pPayBtn.onclick=async()=>{
       if(!curLot)return;
       if(!curLot.seller_wallet)return msg('Продавец не указал кошелёк');
       if(!tcUI||!tcUI.connected){tcUI&&tcUI.openModal();return msg('Сначала подключите TON-кошелёк')}
@@ -151,7 +151,11 @@
         {address:curLot.seller_wallet,amount:String(Math.round(s*1e9))},
         {address:ADM,amount:String(Math.round(f*1e9))}
       ]};
-      try{await tcUI.sendTransaction(tx);hap('medium');pMod.classList.remove('on');msg('✅ Оплата отправлена в сеть TON!')}catch(e){msg('Транзакция отменена')}
+      try{
+        await tcUI.sendTransaction(tx);
+        await fetch('/api/sell?action=sold',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg?tg.initData:'',lotId:curLot.id})});
+        hap('medium');pMod.classList.remove('on');msg('✅ Оплачено! Лот закрыт.');loadLots();
+      }catch(e){msg('Транзакция отменена')}
     };
 
     async function loadNfts(a){
