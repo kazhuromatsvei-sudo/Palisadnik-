@@ -217,7 +217,26 @@
       bMod.classList.add('on');
     }
 
-    document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{hap();document.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));b.classList.add('on');if(b.dataset.t==='sell'){grid.style.display='none';fBar.style.display='none';sell.classList.add('on')}else{tab=b.dataset.t;sell.classList.remove('on');fBar.style.display='block';grid.style.display='grid';render()}});
+    const hapOn=()=>!document.getElementById('hapSet')||hapSet.checked;
+    document.querySelectorAll('.bitem').forEach(b=>b.onclick=()=>{
+      if(hapOn())hap();
+      document.querySelectorAll('.bitem').forEach(x=>x.classList.remove('on'));
+      b.classList.add('on');
+      const t=b.dataset.t;
+      profBox.style.display=t==='my'?'block':'none';
+      if(t==='sell'){grid.style.display='none';fBar.style.display='none';sell.classList.add('on')}
+      else{tab=t;sell.classList.remove('on');fBar.style.display=t==='my'?'none':'block';grid.style.display='grid';render()}
+    });
+    setInterval(()=>{
+      if(uObj&&pName){
+        pName.textContent=(uObj.first_name||'')+' '+(uObj.last_name||'');
+        pUser.textContent=uObj.username?'@'+uObj.username:'ID: '+uObj.id;
+        if(uObj.photo_url&&!pAva.querySelector('img')){const im=document.createElement('img');im.src=uObj.photo_url;pAva.textContent='';pAva.appendChild(im)}
+      }
+      if(typeof pWal!=='undefined')pWal.textContent=wal?'Кошелёк: '+wal.slice(0,6)+'...'+wal.slice(-4):'Кошелёк не подключён';
+      if(typeof pAct!=='undefined')pAct.textContent=lots.filter(x=>x.owner_id===UID&&!x.closed).length;
+      if(typeof pSold!=='undefined')pSold.textContent=lots.filter(x=>x.owner_id===UID&&x.sold).length;
+    },1000);
     document.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{hap();document.querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));b.classList.add('on');cat=b.dataset.c;render()});
     qIn.oninput=render;sortSel.onchange=render;
 
