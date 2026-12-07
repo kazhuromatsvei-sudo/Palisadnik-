@@ -278,22 +278,62 @@ module.exports = async function handler(req, res) {
       return res.status(200).json({ success: true });
     }
         if (req.method === 'POST' && req.query.action === 'sold') {
-      const { lotId } = req.body;
+      const { lotId, buyerWallet } = req.body;
       if (!(await acquireLock())) return res.status(503).json({ error: 'Сервер занят' });
       try {
         const lots = await getLots(true);
         const idx = lots.findIndex(l => String(l.id) === String(lotId));
         if (idx === -1) return res.status(404).json({ error: 'Лот не найден' });
         const lot = lots[idx];
-        if (lot.sold) return res.status(200).json({ success: true });
+        if (lot.escrow_status === 'paid' || lot.sold) return res.status(200).json({ success: true });
         lot.closed = true;
-        lot.sold = true;
+        lot.escrow_status = 'paid';
         lot.buyer_id = String(user.id);
+        lot.buyer_wallet = buyerWallet || '';
+        lot.buyer_name = user.username ? '@' + user.username : (user.first_name || 'Покупатель');
+        lot.paid_at = Date.now();
         await saveLots(lots);
-        const buyerTag = escapeHtml(user.username ? '@' + user.username : (user.first_name || 'Покупатель'));
         const safeName = escapeHtml(lot.name);
-        sendBotMsg(lot.owner_id, '💰 <b>Лот ' + safeName + ' оплачен!</b>\nСумма: <b>' + lot.price + ' TON</b>\nПокупатель: ' + buyerTag + '\nСвяжитесь для передачи актива.');
-        sendBotMsg(user.id, '✅ <b>Оплата за ' + safeName + ' (' + lot.price + ' TON) зафиксирована!</b>\nСвяжитесь с продавцом (' + escapeHtml(lot.seller_name) + ') для получения актива.');
+        sendBotMsg(lot.owner_id, '🛡 <b>Безопасная сделка! Покупатель оплатил ' + safeName + ' (' + lot.price + ' TON) в гарант!</b>\nПокупатель: ' + escapeHtml(lot.buyer_name) + '\nКошелёк покупателя: <code>' + escapeHtml(lot.buyer_wallet) + '</code>\nПередайте актив и нажмите «Подтвердить передачу» в приложении.');
+        sendBotMsg(user.id, '🛡 <b>Оплата ' + lot.price + ' TON заморожена в гаранте!</b>\nЛот: <b>' + safeName + '</b>\nОжидайте передачу актива от ' + escapeHtml(lot.seller_name) + '.');
+        return res.status(200).json({ success: true });
+      } finally {
+        await releaseLock();
+      }
+    }
+
+    if (req.method === 'POST' && req.query.action === 'verify-transfer') {
+      const { lotId } = req.body;
+      if (!(await acquireLock())) return res.status(503).json({ error: 'Сервер занят' });
+      try {
+        const lots = await getLots(true);
+        const idx = lots.findIndex(l => String(l.id) === String(lotId));
+        if (idx === -1) return res.status(404).json({ error: 'Сделка не найдена' });
+        const lot = lots[idx];
+        if (lot.escrow_status !== 'paid') return res.status(400).json({ error: 'Сделка не в статусе ожидания передачи' });
+
+        let verified = false;
+        if (lot.type === 'Channel @username') {
+          const chatRes = await fetch(TG_API + 'getChatMember?chat_id=' + encodeURIComponent(lot.name) + '&user_id=' + lot.buyer_id);
+          const chatData = await chatRes.json();
+          if (chatData.ok && chatData.result && chatData.result.status === 'creator') verified = true;
+        } else if (lot.nft_address && lot.buyer_wallet) {
+          const buyerNfts = await fetchWalletNFTs(lot.buyer_wallet);
+          if (buyerNfts.some(n => n.address === lot.nft_address)) verified = true;
+        } else if (String(user.id) === String(lot.buyer_id)) {
+          verified = true;
+        }
+
+        if (!verified) {
+          return res.status(400).json({ error: 'Система ещё не видит актив у покупателя! Убедитесь, что передача завершена.' });
+        }
+
+        lot.escrow_status = 'completed';
+        lot.sold = true;
+        await saveLots(lots);
+        const payout = +(Number(lot.price) * 0.97).toFixed(4);
+        sendBotMsg(lot.owner_id, '✅ <b>Передача ' + escapeHtml(lot.name) + ' подтверждена системой!</b>\nВыплата <b>' + payout + ' TON</b> отправлена в очередь на ваш кошелёк.');
+        sendBotMsg(lot.buyer_id, '🎉 <b>Сделка по ' + escapeHtml(lot.name) + ' успешно завершена!</b>');
         return res.status(200).json({ success: true });
       } finally {
         await releaseLock();
