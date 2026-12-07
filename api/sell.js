@@ -297,18 +297,21 @@ module.exports = async function handler(req, res) {
         if (!user.username) return res.status(400).json({ error: 'В профиле Telegram не задан @username!' });
         finalName = '@' + user.username;
         finalType = 'TG Username';
-        } else if (nftAddress === 'tg_channel') {
+              } else if (nftAddress === 'tg_channel') {
         if (!BOT_TOKEN) return res.status(500).json({ error: 'BOT_TOKEN пустой' });
         const cleanUser = '@' + String(name || '').replace(/^@/, '').trim();
         if (!/^@[a-zA-Z0-9_]{4,32}$/.test(cleanUser)) return res.status(400).json({ error: 'Некорректный @username канала' });
         try {
           const chatRes = await fetch(TG_API + 'getChatMember?chat_id=' + encodeURIComponent(cleanUser) + '&user_id=' + user.id);
           const chatData = await chatRes.json();
-          if (!chatData.ok || (chatData.result && chatData.result.status !== 'creator')) {
-            return res.status(403).json({ error: 'Добавьте бота в админы канала ' + cleanUser + ', чтобы подтвердить права!' });
+          if (!chatData.ok) {
+            return res.status(403).json({ error: 'Telegram: ' + (chatData.description || 'нет доступа к каналу') });
+          }
+          if (chatData.result && chatData.result.status !== 'creator') {
+            return res.status(403).json({ error: 'Вы не владелец канала (статус: ' + chatData.result.status + ')' });
           }
         } catch (err) {
-          return res.status(403).json({ error: 'Не удалось проверить канал ' + cleanUser + '. Убедитесь, что бот добавлен в админы!' });
+          return res.status(403).json({ error: 'Сбой сети при проверке: ' + (err.message || '') });
         }
         finalName = cleanUser;
         finalType = 'Channel @username';
