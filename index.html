@@ -57,7 +57,7 @@
     .toast{position:fixed;top:16px;left:16px;right:16px;background:rgba(18,24,38,.95);backdrop-filter:blur(20px);padding:14px;border-radius:16px;text-align:center;border:1px solid rgba(0,152,234,.6);box-shadow:0 12px 32px rgba(0,0,0,.5);display:none;z-index:100;font-weight:700;font-size:13px}
     .bnav{position:fixed;bottom:14px;left:14px;right:14px;display:flex;gap:4px;padding:6px;border-radius:22px;background:rgba(16,20,32,.88);backdrop-filter:blur(26px);-webkit-backdrop-filter:blur(26px);border:1px solid rgba(255,255,255,.16);box-shadow:0 12px 32px rgba(0,0,0,.6);z-index:90}
     .bitem{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:7px 2px;border-radius:16px;border:0;background:transparent;color:#94a3b8;font-size:10px;font-weight:700;cursor:pointer;transition:.2s}
-    .bitem span{font-size:18px;line-height:1}
+    .bitem span{font-size:18px;line-height:1}.bitem *{pointer-events:none}
     .bitem.on{background:linear-gradient(135deg,rgba(0,152,234,.28),rgba(0,102,255,.28));color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}
     .prof-card{display:flex;align-items:center;gap:14px;padding:16px;border-radius:22px;margin-bottom:12px}
     .prof-ava{width:54px;height:54px;border-radius:18px;background:linear-gradient(135deg,#0098EA,#6e3aff);display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:900;overflow:hidden;flex-shrink:0}
@@ -289,6 +289,17 @@
         grid.appendChild(d);
       });
     }
+    document.querySelectorAll('.bitem').forEach(b=>{
+      b.onclick=()=>{
+        try{if(!document.getElementById('hapSet')||hapSet.checked)hap()}catch(e){}
+        document.querySelectorAll('.bitem').forEach(x=>x.classList.remove('on'));
+        b.classList.add('on');
+        const t=b.dataset.t;
+        if(typeof profBox!=='undefined')profBox.style.display=t==='my'?'block':'none';
+        if(t==='sell'){grid.style.display='none';fBar.style.display='none';sell.classList.add('on')}
+        else{tab=t;sell.classList.remove('on');fBar.style.display=t==='my'?'none':'block';grid.style.display='grid';render()}
+      };
+    });
   </script>
 </body>
 </html>
